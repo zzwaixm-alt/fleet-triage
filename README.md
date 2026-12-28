@@ -1,0 +1,63 @@
+# Fleet Triage
+
+用商用车的历史读数生成检修复核队列。假设一个批次只能检查 5% 的车，比较同样的名额下，不同排序方法能找到多少临近一次部件维修的车辆。
+
+当前提供单机可复现的开发集接入、数据检查和合成端到端演示。正式选模、全车队部署、本地中文 Agent 和最终留出评测尚未交付。计划与范围见 [A+ 方案](docs/PLAN.md)，评估规则见 [冻结协议](docs/EVAL.md)。
+
+```mermaid
+flowchart LR
+    A["公开开发集 / 合成 CSV"] --> B["来源指纹与表头检查"]
+    B --> C["DuckDB 清洗、对账、隔离"]
+    C --> D["Parquet 快照"]
+    D --> E["单车特征与风险排序"]
+    E --> F["复核队列"]
+    C --> G["数据质量"]
+    G -.-> H["计划中的本地助手"]
+    F -.-> H
+```
+
+## 快速开始
+
+Windows x64、PowerShell 7、Python 3.12。推荐将仓库放到 `D:\projects\fleet-triage`。在仓库根目录打开 PowerShell。运行器只修改当前进程环境，依赖装入 `.venv`，临时目录在 `.local`。首次运行需要网络获取锁定的二进制包，或通过 `-Wheelhouse` 提供本地 wheel 目录。
+
+```powershell
+.\scripts\run.ps1 test
+.\scripts\run.ps1 demo
+```
+
+如果默认 Python 版本不符，用 `.\scripts\run.ps1 test -BasePython 'D:\path\to\python.exe'` 指向现有 3.12 解释器。使用 Codex 随附的运行环境时，也可以从其 Git 路径定位解释器并离线复现。
+
+```powershell
+$base = Join-Path (Get-Item -LiteralPath (Get-Command git.exe).Source).Directory.Parent.Parent.Parent.FullName 'python\python.exe'
+.\scripts\run.ps1 test -BasePython $base -Wheelhouse .local\wheelhouse
+.\scripts\run.ps1 demo
+```
+
+`test` 包含从 CSV 到复核队列的集成测试，无需凭据。`demo` 用种子 42 生成独立合成数据，清洗后在 200 辆上拟合最小逻辑回归，在另外 100 辆上排序，写出 `artifacts/demo/summary.json`。它只验证完整链路，不能代表真实 Scania 效果。进入同目录的批次子目录可查 `batch.json`、`readouts.parquet` 和 `exceptions.parquet`。重复运行会校验产物摘要，输入未变时不会重复入库。
+
+| 合成验收项 | 本机输出 |
+|---|---:|
+| 输入 / 接纳 / 重传 / 隔离 | 904 / 900 / 1 / 3 |
+| 乱序 / 其中迟到超过 12 个相对单位 | 328 / 280 |
+| 同批重放新增 | 0 |
+| 100 辆中复核名额 / 命中 | 5 / 2 |
+
+## 真实数据
+
+请先阅读[数据说明与署名](docs/DATA.md)。以下步骤使用公开的 v3 开发文件，完整下载约 1.44 GB。保持单个下载进程。中断后使用相同命令继续，下载器只允许六个训练和验证文件，拒绝未列出的 URL、错误长度、错误来源指纹及跳转。数据损坏时保留原件排查，禁止静默改清单。
+
+```powershell
+.\scripts\run.ps1 small
+.\scripts\run.ps1 fetch
+.\scripts\run.ps1 audit
+```
+
+`small` 获取四个小文件。`fetch` 再获取两份读数。`audit` 只对已下载的文件做离线结构和车辆键核查，验证标签不用于开发打分。中间和原始文件被 Git 忽略。CI 使用合成数据，无需下载车队或模型文件。
+
+## 项目结构
+
+- `fleet/` 放置下载、清洗、评分和演示逻辑，`tests/` 保存合成夹具与回归契约。
+- `scripts/` 提供启动器和进程环境隔离。`docs/reviews/` 保存独立复核、问题及处理记录。
+- `reports/daily/` 记录真实命令和结果。代码采用 [MIT](LICENSE)，外部数据及后续模型遵循各自许可。
+
+项目提供辅助复核。时间单位已匿名，不可转换为小时。模型分数不能证明故障原因，不能作为自动维修指令。

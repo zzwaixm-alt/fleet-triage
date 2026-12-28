@@ -1,0 +1,35 @@
+param(
+    [ValidateSet('test','demo','fetch','small','audit')]
+    [string]$Action = 'test',
+    [string]$BasePython = 'python.exe',
+    [string]$Wheelhouse
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'env.ps1')
+if (-not (Test-Path -LiteralPath $python)) {
+    & $BasePython -I -B -c "import sys; assert sys.version_info[:2] == (3,12), 'Requires CPython 3.12'"
+    if ($LASTEXITCODE) { throw 'Pass -BasePython with the path to Python 3.12' }
+    & $BasePython -I -B -m venv --copies .venv
+    if ($LASTEXITCODE) { throw 'Could not create project environment' }
+}
+& $python -I -B -c "from pathlib import Path; import sys; assert sys.version_info[:2]==(3,12) and Path(sys.prefix).resolve()==Path('.venv').resolve() and sys.prefix!=sys.base_prefix"
+if ($LASTEXITCODE) { throw 'Unexpected Python environment' }
+$lock = (Get-FileHash -LiteralPath requirements.lock).Hash
+$marker = '.venv\.installed'
+if (!(Test-Path -LiteralPath $marker) -or (Get-Content -Raw -LiteralPath $marker).Trim() -ne $lock) {
+    $options = @('--only-binary=:all:', '--no-input', '--no-compile')
+    if ($Wheelhouse) { $options += @('--no-index', '--find-links', $Wheelhouse) }
+    & $python -B -m pip --isolated --cache-dir $env:PIP_CACHE_DIR --disable-pip-version-check install @options -r requirements.lock
+    if ($LASTEXITCODE) { throw 'Installation failed' }
+    & $python -B -m pip check
+    if ($LASTEXITCODE) { throw 'Incompatible packages' }
+    Set-Content -LiteralPath $marker -Value $lock -Encoding ascii
+}
+switch ($Action) {
+    'test'  { & $python -B -m pytest -q }
+    'demo'  { & $python -B -m fleet.demo }
+    'fetch' { & $python -B -m fleet.download }
+    'small' { & $python -B -m fleet.download --small }
+    'audit' { & $python -B -m fleet.audit }
+}
+if ($LASTEXITCODE) { throw "Command failed: $Action" }
