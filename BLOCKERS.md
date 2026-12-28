@@ -1,11 +1,13 @@
 # 阻塞与用户操作
 
-## GitHub 发布与云端 CI 需要本人授权
+## GitHub Actions 工作流尚未发布
 
-已在项目内校验并解压官方 gh 2.108.0，执行 `gh auth status` 返回退出码 1，尚未登录。先做本地提交。系统中未找到现成的 GitHub CLI 配置。没有建立远程仓库或推送。
+[公开仓库](https://github.com/zzwaixm-alt/fleet-triage) 已创建，账号登录正常，代码发布权限已验证。当前 GitHub CLI 授权没有 `workflow`。直接推送包含 `.github/workflows/ci.yml` 的历史会被 GitHub 拒绝。已启动过一次设备授权，未在有效期内完成，旧代码已过期。
 
-请通过安全的短期会话凭据完成 GitHub 授权，不要向聊天粘贴令牌。进入 D:\projects\fleet-triage 后，在 PowerShell 运行 `. .\scripts\env.ps1` 和 `gh auth status`。若仍未登录，请使用已安全注入的进程级 GH_TOKEN 进行授权，不将令牌写进项目、历史或配置文件。无人值守进程无法继承凭据时请告知可用的授权时段。项目将工具配置固定到受 Git 忽略的 `.local\gh-config`。禁止执行修改全局 Git 配置的操作。本人授权后，代理将先核实 `gh auth status`，确认命名空间和仓库名空闲，再创建公开项目和正常推送，不更改已有仓库设置。
+项目源码、测试与文档可正常公开。工作流文件仅保留在本地，未在 GitHub 执行。此项不阻塞本地开发。用户方便时可告知“现在授权 CI”，由主代理重新启动 `gh auth refresh --hostname github.com --scopes workflow --clipboard`。GitHub 的设备确认页面需要账号本人批准。无需分享验证码、令牌或密码。
+
+成功后先用 `gh auth status` 核实同一账号与范围，再检查远程最新提交与本地历史，正常快进推送并核查 CI。禁止强推或覆盖其他人的改动。不要修改全局 Git 配置。
 
 ## 已解决
 
-2026-12-28 用户明确确认 [A+ 方案](docs/PLAN.md) 和定时任务元数据的特例。每 6 小时断点续跑，北京时间 16:15 日报。代码、数据、缓存、日志和运行环境只写项目根目录。
+2026-12-28 用户确认 A+ 和调度元数据例外。已验证本机 GitHub 登录、公开仓库创建与 HTTPS 源码推送。项目代码、缓存和环境仍限项目内部。
