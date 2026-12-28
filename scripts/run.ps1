@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('test','demo','fetch','small','audit')]
+    [ValidateSet('test','demo','fetch','small','audit','ingest','watch')]
     [string]$Action = 'test',
     [string]$BasePython = 'python.exe',
     [string]$Wheelhouse
@@ -31,5 +31,7 @@ switch ($Action) {
     'fetch' { & $python -B -m fleet.download }
     'small' { & $python -B -m fleet.download --small }
     'audit' { & $python -B -m fleet.audit }
+    'ingest' { & $python -B -m fleet.scheduler }
+    'watch'  { & $python -B -m fleet.scheduler --watch 60 }
 }
 if ($LASTEXITCODE) { throw "Command failed: $Action" }

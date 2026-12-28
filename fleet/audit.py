@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from . import download
-from .ingest import HEADER, connection, schema
+from .ingest import HEADER, ID_PATTERN, connection, schema
 
 SPECS = ("vehicle_id", *(f"Spec_{i}" for i in range(8)))
 TTE = ("vehicle_id", "length_of_study_time_step", "in_study_repair")
@@ -21,7 +21,7 @@ def keys(db, name, source, header):
     """, [str(source)])
     bad = db.execute(f"""
         SELECT count(*) FROM {name}
-        WHERE vehicle_id IS NULL OR NOT regexp_full_match(vehicle_id,'0|[1-9][0-9]*')
+        WHERE vehicle_id IS NULL OR NOT regexp_full_match(vehicle_id,'{ID_PATTERN}')
             OR try_cast(vehicle_id AS BIGINT) IS NULL
     """).fetchone()[0]
     if bad:

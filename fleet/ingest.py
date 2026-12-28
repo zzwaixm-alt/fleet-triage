@@ -9,6 +9,7 @@ import duckdb
 
 from .download import digest
 
+ID_PATTERN = "0|[1-9][0-9]*"
 BINS = ((171, 1), (666, 1), (427, 1), (837, 1), (167, 10), (309, 1),
         (272, 10), (835, 1), (370, 1), (291, 11), (158, 10), (100, 1),
         (459, 20), (397, 36))
@@ -63,7 +64,7 @@ def normalize(source: Path, destination: Path):
                    try_cast(time_step AS DECIMAL(24,10)) AS t,
                    CASE
                     WHEN vehicle_id IS NULL OR time_step IS NULL THEN 'null_key'
-                    WHEN NOT regexp_full_match(vehicle_id, '[0-9]+')
+                    WHEN NOT regexp_full_match(vehicle_id, '{ID_PATTERN}')
                          OR try_cast(vehicle_id AS BIGINT) IS NULL THEN 'bad_id'
                     WHEN NOT regexp_full_match(time_step, '[0-9]+([.][0-9]{{1,10}})?')
                          OR try_cast(time_step AS DECIMAL(24,10)) IS NULL THEN 'bad_time'
