@@ -2,9 +2,9 @@
 
 ## GitHub Actions 工作流尚未发布
 
-[公开仓库](https://github.com/zzwaixm-alt/fleet-triage) 已创建，账号登录正常，代码发布权限已验证。当前 GitHub CLI 授权没有 `workflow`。直接推送包含 `.github/workflows/ci.yml` 的历史会被 GitHub 拒绝。已启动过一次设备授权，未在有效期内完成，旧代码已过期。
+[公开仓库](https://github.com/zzwaixm-alt/fleet-triage) 已创建，账号登录正常，代码发布权限已验证。当前 GitHub CLI 授权没有 `workflow`。直接推送包含 `.github/workflows/ci.yml` 的历史会被 GitHub 拒绝。旧设备码已失效。
 
-项目源码、测试与文档可正常公开。工作流文件仅保留在本地，未在 GitHub 执行。此项不阻塞本地开发。用户方便时可告知“现在授权 CI”，由主代理重新启动 `gh auth refresh --hostname github.com --scopes workflow --clipboard`。GitHub 的设备确认页面需要账号本人批准。无需分享验证码、令牌或密码。
+项目源码、测试与文档可正常公开。工作流文件仅保留在本地，未在 GitHub 执行。此项不阻塞本地开发。用户已经在 GitHub 网页确认过授权。暂不再自动申请设备码，后续以实际凭据范围为准。
 
 成功后先用 `gh auth status` 核实同一账号与范围，再检查远程最新提交与本地历史，正常快进推送并核查 CI。禁止强推或覆盖其他人的改动。不要修改全局 Git 配置。
 
@@ -23,3 +23,20 @@
 ## 2026-12-29 晚间复核
 
 已核实登录和远程分支，`workflow` 仍缺。合成队列所需模型包已在本地核验，不用安装额外组件。下一步迟到修订无需新增用户操作，GitHub Actions 仍待账号本人授权。
+
+## 2026-12-30 凌晨复核
+
+12 月 29 日网页曾提示设备连接成功，CLI 在领取凭据时两次连接中断（`EOF`），GitHub 应用提交工作流也返回 403。12 月 30 日重新执行 `gh auth status` 仍是 `gist`、`read:org`、`repo`。普通代码发布正常，云端 CI 未验证。未更改执行策略、系统配置或仓库设置。本轮未重新发起授权。
+
+Windows PowerShell 使用 `Restricted` 时，可以直接逐行核对登录，不需要执行 `env.ps1` 或修改系统策略。
+
+```powershell
+Set-Location -LiteralPath D:\projects\fleet-triage
+$env:TEMP = $env:TMP = $env:TMPDIR = "$PWD\.local\tmp"
+$env:GH_CONFIG_DIR = "$PWD\.local\gh-config"
+$env:GH_CACHE_DIR = "$PWD\.local\gh"
+$env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
+& .\.local\bin\gh.exe auth status --hostname github.com
+```
+
+若以后在网络稳定的交互窗口主动重试，只需在同一窗口运行 `& .\.local\bin\gh.exe auth refresh --hostname github.com --scopes workflow --clipboard`，网页确认后须等终端成功返回并复查权限。不在聊天或仓库中留下任何凭据。当前开发不依赖此操作。

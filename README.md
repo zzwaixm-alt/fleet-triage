@@ -2,7 +2,7 @@
 
 用商用车的历史读数生成检修复核队列。假设一个批次只能检查 5% 的车，比较同样的名额下，不同排序方法能找到多少临近一次部件维修的车辆。
 
-当前提供单机可复现的开发集接入、批次调度、版本化清洗、按车分折的训练对比、模型封存、离线推理和可追溯的合成车队复核名单。官方验证选基线、全车队部署、本地中文 Agent 和最终留出评测尚未交付。计划与范围见 [A+ 方案](docs/PLAN.md)，评估规则见 [冻结协议](docs/EVAL.md)。
+当前提供单机可复现的开发集接入、批次调度、版本化清洗、按车分折的训练对比、模型封存、离线推理和合成车队的复核名单和跨批迟到修订。官方验证选基线、全车队部署、本地中文 Agent 和最终留出评测尚未交付。计划与范围见 [A+ 方案](docs/PLAN.md)，评估规则见 [冻结协议](docs/EVAL.md)。
 
 ```mermaid
 flowchart LR
@@ -131,6 +131,33 @@ Get-Content -Raw .\artifacts\training\profile.json
 本机输出 `10 8`，即 10 个名额中 8 辆车的末次读数有缺失。第一辆符合条件的是第 2 名合成车 `900150`。相对时点 109 的 `167_3` 缺失，读数来自 `readouts.csv` 第 361 行，规格来自 `specs.csv` 第 12 行。缺失信息用于跟进数据质量，不能据此推断车辆故障或模型排序原因。
 
 `artifacts/queue/current.json` 指向已发布版本。`current(OUTPUT)` 核验该版本和证据文件后返回完整排序、复核名单、批次计数与输入摘要。合成输入在 `artifacts/queue/batches/<batch_id>/`。行号从 1 起算，含表头。`readout_rows` 按事件时间从新到旧列出最近至多 5 行。见[复现与审查](docs/reviews/2026-12-29-queue.md)。
+
+## 补传一批旧读数后，名单会变吗？
+
+在上述合成车队和已封存模型上执行两次。`revise` 会在缺少原队列时先生成它，保留每辆车原先的观察截止时点。
+
+```powershell
+.\scripts\run.ps1 revise
+.\scripts\run.ps1 revise
+```
+
+本机首次补传 7 条记录，4 条接纳、1 条重传、2 条隔离。同刻冲突还撤销了原先接纳的 1 条记录。累计接纳从 900 条变为 903 条。再次执行时 `replay=true`，新增和撤销均为 0。
+
+| 本次合成修订 | 结果 |
+|---|---:|
+| 重算车辆 / 复用原分数车辆 | 6 / 194 |
+| 分数发生变化 / 名次发生变化 | 1 / 22 |
+| 原前十名单及顺序 | 不变 |
+| 与全量重算的最大分数绝对差 | 0 |
+
+车 `900001` 从第 176 名升至第 155 名，带动另外 21 辆车的名次变化。因此局部重算后仍需对整个车队重新排序。可用以下命令核对分数发生变化的车和两版复核名单。
+
+```powershell
+. .\scripts\env.ps1
+& $python -B -c "from fleet import queue, revision; a=queue.current(queue.OUTPUT); b=revision.current(revision.OUTPUT); old={r['vehicle_id']: r for r in a['ranking']}; print([(r['vehicle_id'], old[r['vehicle_id']]['rank'], r['rank']) for r in b['ranking'] if r['score'] != old[r['vehicle_id']]['score']]); print(a['review_queue']==b['review_queue'])"
+```
+
+本轮处理的是**同一份基准数据加一份补传文件**。不同补传是各自独立的修订。每次新发布都会额外跑一遍全量对照，以上数字不能用作加速比。基准队列留在 `artifacts/queue/`，修订和补传原件位于 `artifacts/revisions/v1/`。详见[边界与独立复算](docs/reviews/2026-12-30-revision.md)。
 
 ## 项目结构
 
