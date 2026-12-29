@@ -1,6 +1,6 @@
 # 项目状态
 
-北京时间 2026-12-29。A+ 已明确批准。阶段 2B 已完成训练内选模、全量训练拟合与模型封存。下一增量进入阶段 2C，在合成数据上接通已封存模型与按车复核队列。
+北京时间 2026-12-29。A+ 已明确批准。阶段 2C 已打通封存模型到合成车队前 5% 复核队列。下一增量处理跨批迟到修订，并与从头重算的结果对照。
 
 ## 会话恢复
 
@@ -9,13 +9,16 @@
 ## 当前进度
 
 - [冻结协议](docs/EVAL.md) 在 `48ba173` 提交。开发集六文件已校验，审计车号交集 0。`.\scripts\run.ps1 ingest` 接纳 1,318,679 行，同批重放新增 0。当前读取 v2 的已发布分区。见[操作说明](docs/OPERATIONS.md)。
-- `.\scripts\run.ps1 snapshots` 仅从训练分区生成 70,568 个快照，正例 2,009。使用 `fleet.snapshots.load_snapshots(TARGET)` 加载 `artifacts/training/profile.json` 指向的版本，忽略预检时的非版本化文件。`.\scripts\run.ps1 test` 通过 135 项。[阶段 2B 快照复核](docs/reviews/2026-12-29-snapshots.md)。
+- `.\scripts\run.ps1 snapshots` 仅从训练分区生成 70,568 个快照，正例 2,009。使用 `fleet.snapshots.load_snapshots(TARGET)` 加载 `artifacts/training/profile.json` 指向的版本，忽略预检时的非版本化文件。`.\scripts\run.ps1 test` 通过 173 项。[阶段 2B 快照复核](docs/reviews/2026-12-29-snapshots.md)。
 - `.\scripts\run.ps1 cv` 生成 7 种方法、21 个模型折的训练内结果。按冻结规则选择 M-15，平均 Recall@5% 21.35%，训练内 B2 为 15.81%。见[训练报告](reports/training_cv.md)和[交叉审查](docs/reviews/2026-12-29-cv.md)。可从 `artifacts/cv/44692232be09a22cdfded20a95dc6d33fecde6d14dfe7dcbd6d101059137a376/summary.json` 读取本机结果。首轮 1f512138 开头的目录仅供审计。
 - `.\scripts\run.ps1 freeze` 生成 545,032 字节的本地模型包。六种方法共 423,408 个训练快照分数均与原始评分器完全相同。加载时按 [封存记录](reports/model_freeze.json) 中的 `source_sha256` 和 `bundle_sha256` 定位 `artifacts/models/<source_sha256>/<bundle_sha256>.json`，始终传独立保存的摘要。先前 `456261c8` 开头的目录仅供审计。参见[复核](docs/reviews/2026-12-29-freeze.md)。
+- `.\scripts\run.ps1 queue` 用已封存 M-15 对 200 辆合成车打分，选出 10 辆，重放新增 0。`fleet.queue.current(OUTPUT)` 复核指针、版本和证据后返回完整排名和来源行。当前版本 `96030153`，早期 `31113b9f` 仅供审计。见[复核](docs/reviews/2026-12-29-queue.md)。
 - [GitHub](https://github.com/zzwaixm-alt/fleet-triage) 已发布源码。只有 CI 工作流受 GitHub OAuth 权限阻塞，见 [BLOCKERS](BLOCKERS.md)。每次远程操作先检查 `gh auth status` 与账号。源代码公开提交和完整本地提交的哈希可不同。保留本地历史和工作流，远端不得新增或修改工作流，直至本人批准该权限。避免后台重新弹出授权页。
+
+16:21 汇总[今日日报](reports/daily/2026-12-29.md)，晚间已追加队列实测。
 
 ## 下一步
 
-1. 先做合成数据集成测试。以每辆车可见末时点和同车历史组装模型输入，按实际列名传布局，使用 `fleet.frozen.load` 和 `score`，在完整车队一次排序并输出可追溯的前 5% 队列。覆盖同分、未知规格、空值和重放，保持现有 demo 验收独立。后续再接迟到修订和可视化。不得用验证分区演练。
+1. 先用合成迟到批次补集成测试。覆盖迟到边界、插入历史读数、同刻冲突、重传和修订中断，保留旧版。以完整重排为参照，核对受影响车的时序特征、分数、全车队排名、复核名单和对账计数。容差沿用 `docs/EVAL.md`。再推进可视化和后续 Agent 的只读接口。仍只使用合成数据，禁止在验证分区演练。
 2. 验证只允许冻结后一次选基线。最终测试文件禁止提前获取，最后一轮统一评价。Agent 评测题库和判定器在助手实现前冻结。正式压测、官方留出效果与助手性能未验证。
 3. 主代理实现，子代理只做审查或独立验证。先写失败用例再修复。每个里程碑更新四份状态、审查、日报，验证后提交。保持每 6 小时续跑和北京时间 16:15 日报。

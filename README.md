@@ -2,7 +2,7 @@
 
 用商用车的历史读数生成检修复核队列。假设一个批次只能检查 5% 的车，比较同样的名额下，不同排序方法能找到多少临近一次部件维修的车辆。
 
-当前提供单机可复现的开发集接入、批次调度、版本化清洗、按车分折的训练对比、模型封存、离线推理和合成端到端演示。官方验证选基线、全车队部署、本地中文 Agent 和最终留出评测尚未交付。计划与范围见 [A+ 方案](docs/PLAN.md)，评估规则见 [冻结协议](docs/EVAL.md)。
+当前提供单机可复现的开发集接入、批次调度、版本化清洗、按车分折的训练对比、模型封存、离线推理和可追溯的合成车队复核名单。官方验证选基线、全车队部署、本地中文 Agent 和最终留出评测尚未交付。计划与范围见 [A+ 方案](docs/PLAN.md)，评估规则见 [冻结协议](docs/EVAL.md)。
 
 ```mermaid
 flowchart LR
@@ -111,6 +111,26 @@ Get-Content -Raw .\artifacts\training\profile.json
 本机输出 `Verified 423408 scores, 23549 ranked vehicles per method`。B0 在整批内按精确时点排序。两个逻辑回归和三个梯度提升模型用全部 70,568 行训练快照拟合，每辆车合计权重为 1。离线恢复后六组分数与原始评分器的最大绝对差为 0，按车取末次入选快照的六组排名也完全相同。这项验收只说明推理实现一致，无法估计新车辆上的表现。
 
 本地 `artifacts/models/` 保存数值 JSON，包含特征顺序、填补值、标准化参数、独热词表和模型参数。公开仓库仅保留[摘要与版本](reports/model_freeze.json)。[复核记录](docs/reviews/2026-12-29-freeze.md)给出离线载入方法、恢复条件和异常测试。
+
+## 查看固定 5% 的复核队列
+
+`queue` 将已封存的 M-15 用于 200 辆**合成车**，无维修标签。目标是检查名额、数据质量和来源追溯。运行前请完成上面的 `freeze`。本机用 Python 3.12.16 生成[记录所指的模型](reports/model_freeze.json)。若版本、源码或包的摘要不匹配，命令会停止。没有这个包时仍可用 `test` 复现整条合成队列流程，测试会用独立合成数据拟合临时模型。
+
+```powershell
+.\scripts\run.ps1 queue
+.\scripts\run.ps1 queue
+```
+
+两次都应选出 10 辆，第二次 `inserted` 为 0。下面查找队列中排名最靠前且末次读数有缺失的车。
+
+```powershell
+. .\scripts\env.ps1
+& $python -B -c "from fleet.queue import OUTPUT, current; d=current(OUTPUT); top=d['ranking'][:d['k']]; print(len(top), sum(bool(r['missing_sensors']) for r in top)); print(next((r for r in top if r['missing_sensors']), None))"
+```
+
+本机输出 `10 8`，即 10 个名额中 8 辆车的末次读数有缺失。第一辆符合条件的是第 2 名合成车 `900150`。相对时点 109 的 `167_3` 缺失，读数来自 `readouts.csv` 第 361 行，规格来自 `specs.csv` 第 12 行。缺失信息用于跟进数据质量，不能据此推断车辆故障或模型排序原因。
+
+`artifacts/queue/current.json` 指向已发布版本。`current(OUTPUT)` 核验该版本和证据文件后返回完整排序、复核名单、批次计数与输入摘要。合成输入在 `artifacts/queue/batches/<batch_id>/`。行号从 1 起算，含表头。`readout_rows` 按事件时间从新到旧列出最近至多 5 行。见[复现与审查](docs/reviews/2026-12-29-queue.md)。
 
 ## 项目结构
 
