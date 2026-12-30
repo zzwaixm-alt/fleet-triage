@@ -48,3 +48,7 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 ## 2026-12-30 下午复核
 
 `gh auth status --hostname github.com` 显示已登录，当前仍只有 `gist`、`read:org`、`repo`。保留本地工作流，未重启设备认证。Agent 评估材料和判定器只用标准库，无需安装、付款或访问外部数据。无新增用户决策项。本地推理引擎和权重尚未下载或验证。
+
+## 2026-12-30 晚间复核
+
+`gh auth status --hostname github.com` 仍显示已登录，权限为 `gist`、`read:org`、`repo`。本轮不发起设备授权，云端 CI 仍未验证。工具子进程仅用 Python 标准库，无新增依赖或用户操作。关键词基线、本地 Qwen 推理、整题超时处理和问答端隔离尚未验证。

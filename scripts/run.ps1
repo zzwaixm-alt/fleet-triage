@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check')]
+    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools')]
     [string]$Action = 'test',
     [string]$BasePython = 'python.exe',
     [string]$Wheelhouse
@@ -32,6 +32,7 @@ switch ($Action) {
     'small' { & $python -B -m fleet.download --small }
     'audit' { & $python -B -m fleet.audit }
     'ingest' { & $python -B -m fleet.scheduler }
+    'tools' { & $python -B -m fleet.tool_host }
     'agent-check' { & $python -B -m evaluation }
     'check-ui' { & $python -B scripts/check_workbench.py }
     'workbench' { & $python -B -m fleet.workbench }
