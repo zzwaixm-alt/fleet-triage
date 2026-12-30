@@ -7,7 +7,8 @@ import subprocess
 import sys
 from contextlib import contextmanager
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Timer
+from time import monotonic_ns
 
 from . import tools
 
@@ -55,8 +56,32 @@ def _frame(proposal):
     return raw
 
 
+def child_environment():
+    keep = ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE",
+            "APPDATA", "LOCALAPPDATA", "XDG_CACHE_HOME")
+    return {k: os.environ[k] for k in keep if k in os.environ}
+
+
 @contextmanager
-def session(snapshot, expected):
+def _watch(process, deadline_ns):
+    """An absolute deadline must also interrupt a blocked pipe or handshake."""
+    if deadline_ns is None:
+        yield
+        return
+    timer = Timer(max(0, deadline_ns - monotonic_ns()) / 1e9, process.kill)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
+        timer.join()
+        if monotonic_ns() >= deadline_ns:
+            raise TimeoutError("Tool deadline exceeded")
+
+
+@contextmanager
+def session(snapshot, expected, *, deadline_ns=None):
     """Start a fresh stdlib-only child. Never inherit API keys or the parent's Python path."""
     if tools.version(snapshot) != expected:
         raise ValueError("Wrong snapshot version")
@@ -64,12 +89,13 @@ def session(snapshot, expected):
     if len(raw) > tools.MAX_SNAPSHOT:
         raise ValueError("Oversize snapshot")
     worker = Path(tools.__file__).resolve()
-    keep = ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE",
-            "APPDATA", "LOCALAPPDATA", "XDG_CACHE_HOME")
-    env = {k: os.environ[k] for k in keep if k in os.environ}
+    env = child_environment()
+    if deadline_ns is not None and monotonic_ns() >= deadline_ns:
+        raise TimeoutError("Tool deadline exceeded")
     with subprocess.Popen([sys.executable, "-I", "-B", "-S", str(worker), expected],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=worker.parent.parent,
-                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env=env) as process:
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                          env=env) as process, _watch(process, deadline_ns):
         sent = 0
         busy = Lock()
         usable = True
@@ -78,6 +104,8 @@ def session(snapshot, expected):
             process.stdin.write(frame + b"\n")
             process.stdin.flush()
             response = process.stdout.readline()
+            if deadline_ns is not None and monotonic_ns() >= deadline_ns:
+                raise TimeoutError("Tool deadline exceeded")
             if not response:
                 raise ValueError("Worker rejected snapshot or stopped")
             return tools.decode(response)
@@ -96,7 +124,9 @@ def session(snapshot, expected):
                 usable = False
                 sent += 1
                 result = exchange(_frame(proposal))
-                if result["call"]["version"] != expected:
+                if type(result) is not dict or type(result.get("call")) is not dict:
+                    raise ValueError("Invalid worker response")
+                if result["call"].get("version") != expected:
                     raise ValueError("Worker snapshot changed")
                 usable = True
                 return result

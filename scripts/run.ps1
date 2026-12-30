@@ -1,10 +1,15 @@
 param(
-    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools')]
+    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask')]
     [string]$Action = 'test',
     [string]$BasePython = 'python.exe',
-    [string]$Wheelhouse
+    [string]$Wheelhouse,
+    [string]$Question
 )
 $ErrorActionPreference = 'Stop'
+if ($Action -eq 'ask' -and $PSBoundParameters.ContainsKey('Question') -and
+    [string]::IsNullOrWhiteSpace($Question)) {
+    throw 'Pass a nonempty -Question'
+}
 . (Join-Path $PSScriptRoot 'env.ps1')
 if (-not (Test-Path -LiteralPath $python)) {
     & $BasePython -I -B -c "import sys; assert sys.version_info[:2] == (3,12), 'Requires CPython 3.12'"
@@ -32,6 +37,10 @@ switch ($Action) {
     'small' { & $python -B -m fleet.download --small }
     'audit' { & $python -B -m fleet.audit }
     'ingest' { & $python -B -m fleet.scheduler }
+    'ask' {
+        if ($PSBoundParameters.ContainsKey('Question')) { & $python -B -m fleet.handover $Question }
+        else { & $python -B -m fleet.handover }
+    }
     'tools' { & $python -B -m fleet.tool_host }
     'agent-check' { & $python -B -m evaluation }
     'check-ui' { & $python -B scripts/check_workbench.py }
