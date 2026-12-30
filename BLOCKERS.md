@@ -40,3 +40,7 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 ```
 
 若以后在网络稳定的交互窗口主动重试，只需在同一窗口运行 `& .\.local\bin\gh.exe auth refresh --hostname github.com --scopes workflow --clipboard`，网页确认后须等终端成功返回并复查权限。不在聊天或仓库中留下任何凭据。当前开发不依赖此操作。
+
+## 2026-12-30 上午复核
+
+本地工作台无需新增运行依赖，交互验收使用已安装的 Chrome。无新增用户操作。`gh auth status --hostname github.com` 仍显示 `gist`、`read:org`、`repo`，没有 `workflow`。保留本地工作流，仅发布源码、测试和文档。未发起设备码或更改仓库设置，云端 CI 未验证。

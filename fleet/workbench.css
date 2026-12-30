@@ -1,0 +1,120 @@
+* {box-sizing:border-box}
+:root {--ink:#162c40; --mute:#526879; --brand:#006c61; --soft:#e5f6f1; --rule:#dce5ea; --amber:#944809}
+body {margin:0; color:var(--ink); background:#f2f6f8; font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; font-variant-numeric:tabular-nums}
+.wrap {width:min(94%,1340px); margin:auto}
+header {background:#112b3d; color:white}
+.bar, .brand, nav, .heading, .row, .switch, #filters, #missing {display:flex; align-items:center}
+.bar {height:64px; gap:52px}
+.brand {font-size:20px; letter-spacing:-.4px; gap:12px}
+nav {height:100%; gap:16px}
+nav button {height:100%; border-radius:0; border-bottom:3px solid transparent; color:#c1d1df; padding:3px 12px 0}
+nav button[aria-pressed=true] {color:white; border-color:#56e2c6}
+nav button:hover {background:#1d3d52; color:white}
+.offline {margin-left:auto; color:#83e3ce; font-size:13px}
+h1,h2,h3,p {margin:0}
+h1 {font-size:26px; letter-spacing:.02em}
+h2 {font-size:18px}
+h3 {font-size:15px}
+.heading, .row {justify-content:space-between; gap:12px}
+.heading {margin:25px 0 20px}
+.heading p, .note, .caption, footer, #results, #version, label {color:var(--mute); font-size:13px}
+.heading p {margin-top:4px}
+button, input, select {font:inherit; color:inherit; border:0; border-radius:6px; padding:7px 12px}
+input, select {border:1px solid #b7c9d5; background:white; max-width:100%; font-size:13px}
+input {width:150px; margin-left:auto}
+button, select {cursor:pointer}
+button {background:none; font-weight:600}
+button:hover {background:var(--soft); color:var(--brand)}
+:focus-visible {outline:3px solid #078dbe; outline-offset:1px}
+.switch {padding:4px; background:#e3ebf0; border-radius:9px}
+.switch button {min-width:86px; color:var(--mute)}
+.switch [aria-pressed=true] {box-shadow:0 1px 4px #0d2b4226; background:white; color:var(--brand)}
+.card {background:white; border:1px solid var(--rule); border-radius:13px; padding:20px 22px; min-width:0; box-shadow:0 2px 4px #18374604}
+.metrics {display:grid; grid-template-columns:repeat(4,1fr); padding:18px 0; margin-bottom:18px}
+.metrics div {padding:0 26px; border-left:1px solid var(--rule)}
+.metrics div:first-child {border:0}
+.metrics span, .comparison span {display:block; color:var(--mute); font-size:13px}
+.metrics b {font-size:28px; margin-right:10px; line-height:1.35}
+.metrics div:first-child b, .accent {color:var(--brand)}
+.metrics small {font-size:13px; color:var(--mute)}
+.columns {display:grid; grid-template-columns: minmax(0, .96fr) minmax(0, 1.14fr); gap:18px; align-items:start}
+#filters {flex-wrap:wrap; gap:4px; margin:16px 0}
+#filters button {font-size:13px; padding:6px 10px; color:var(--mute)}
+#filters [aria-pressed=true], .pill {color:var(--brand); background:var(--soft)}
+.pill {padding:3px 9px; border-radius:6px; font-size:12px; font-weight:600}
+#version {margin-left:auto}
+.scroll {overflow:auto; scrollbar-width:thin; margin-top:14px}
+#vehicles {max-height:548px}
+#evidence {max-height:226px; margin-top:12px}
+table {border-collapse:separate; border-spacing:0; text-align:right; width:100%; white-space:nowrap}
+th,td {padding:10px 12px; border-bottom:1px solid #e7edf1}
+th {position:sticky; top:0; background:#f1f6f8; color:var(--mute); font-size:13px; font-weight:500; z-index:1}
+td:first-child,th:first-child, #vehicles :is(td,th):nth-child(2) {text-align:left}
+td button, #missing button {padding:2px 4px; color:var(--brand)}
+#roster tr {cursor:pointer}
+#roster tr:hover {background:#f4f9f9}
+#roster [aria-current=true] {background:#ebf8f5}
+#roster [aria-current=true] td:first-child {box-shadow:inset 3px 0 #088577}
+#roster td {height:50px}
+#roster small {margin-left:6px; font-weight:600}
+td.warn, .warn, #missing button {color:var(--amber)}
+#missing button {background:#fff2df}
+#missing {flex-wrap:wrap; gap:5px; min-height:25px; color:var(--mute); font-size:13px; margin:10px 0 6px}
+#missing [aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--amber)}
+.note {margin-top:12px; overflow-wrap:anywhere}
+.comparison {display:grid; grid-template-columns:1fr 1.65fr 1fr; gap:8px; padding:13px 16px; background:#f2f6f8; border-radius:8px; margin:16px 0}
+.comparison b {display:block; margin-top:3px; font-size:15px; overflow-wrap:anywhere}
+.readings {border-top:1px solid var(--rule); padding-top:14px}
+#graph svg {display:block; width:100%; height:126px}
+#graph text {fill:var(--mute); font-size:12px}
+#graph .series {stroke:#087b71; stroke-width:2.5}
+#graph circle {fill:#087b71; stroke:white; stroke-width:2}
+#graph .guide {stroke:var(--rule); stroke-dasharray:4 4}
+#graph p, #empty {padding:40px 10px; text-align:center; color:var(--mute)}
+.caption {font-size:12px}
+#batchView .scroll {max-height:440px}
+.audit {margin-top:18px}
+.audit p {margin:10px 0}
+dl {display:grid; grid-template-columns:max-content auto; margin:0; gap:6px 16px; font-size:13px; color:var(--mute)}
+dd {margin:0; font-family:Consolas,monospace; overflow-wrap:anywhere}
+footer {padding:20px 0 26px}
+[hidden] {display:none!important}
+@media (max-width:1120px) {
+  .wrap {width:96%}
+  .card:not(.metrics) {padding:16px}
+  .metrics div {padding:0 16px}
+  .columns {gap:12px}
+  #filters button, th, td {padding-left:7px; padding-right:7px}
+  .comparison {grid-template-columns:1fr 1.5fr 1fr}
+  .comparison b {font-size:13px}
+}
+@media (max-width:940px) {
+  .wrap {width:92%}
+  .columns {grid-template-columns:1fr}
+  #vehicles {max-height:300px}
+  .metrics small {display:block; font-size:12px}
+  .metrics b {font-size:24px}
+  #detail {scroll-margin:12px}
+  .bar {gap:24px}
+}
+@media (max-width:620px) {
+  .wrap {width:94%}
+  .bar {height:auto; padding-top:12px; flex-wrap:wrap; gap:8px}
+  nav {order:3; width:100%; height:42px}
+  .heading {margin:14px 0; align-items:start; flex-direction:column}
+  .heading p {font-size:12px}
+  h1 {font-size:22px}
+  h2 {font-size:16px}
+  .metrics {grid-template-columns:repeat(2,1fr); row-gap:14px; padding:14px 0; margin-bottom:12px}
+  .metrics div:nth-child(odd) {border:0}
+  .card:not(.metrics) {padding:14px 12px}
+  .comparison {grid-template-columns:1fr 1fr; padding:10px}
+  .comparison div:nth-child(2) {order:3; grid-column:span 2}
+  .row {flex-wrap:wrap; gap:6px}
+  #version {font-size:12px}
+  input {width:128px}
+  th, td {padding:9px 6px; font-size:13px}
+  #roster td {height:42px}
+  .note, .caption {font-size:12px}
+  dl {grid-template-columns:1fr}
+}

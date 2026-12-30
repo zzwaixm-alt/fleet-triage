@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-@css-hash@'; script-src 'sha256-@js-hash@'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>检修复核 · Fleet Triage</title>
+<style>@css@</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <strong class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <rect width="34" height="34" rx="9" fill="#56e2c6"/>
+    <path d="M7 18h5l4-10 4 18 3-8h4" stroke="#102939" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+  </svg>Fleet Triage</strong>
+  <nav aria-label="工作台视图">
+    <button id="showQueue" aria-pressed="true">车辆复核</button>
+    <button id="showBatch" aria-pressed="false">批次核对</button>
+  </nav>
+  <span class="offline">●　离线快照</span>
+</div></header>
+<noscript>此离线工作台需要在浏览器中允许本地 JavaScript。</noscript>
+<main class="wrap">
+  <div class="heading">
+    <div><h1 id="title">检修复核队列</h1>
+      <p>合成演练 · M-15 · 本批无维修标签，无法计算命中率</p>
+    </div>
+    <div class="switch" id="versions" role="group" aria-label="队列版本">
+      <button id="original" aria-pressed="false">原始版</button><button id="revised" aria-pressed="true">修订版</button>
+    </div>
+  </div>
+  <section id="queueView" aria-label="车队与单车">
+    <div class="card metrics" id="metrics"></div>
+    <div class="columns">
+      <section class="card list">
+        <div class="row"><h2>车辆排名</h2><span id="results" aria-live="polite"></span>
+          <input id="search" type="search" inputmode="numeric" placeholder="搜索全队车号" aria-label="搜索全队车号" maxlength="18">
+        </div>
+        <div id="filters" role="group" aria-label="排名筛选">
+          <button id="top">前 5%</button><button id="gaps">名单内缺失</button>
+          <button id="moved">名次变化</button><button id="arrived">收到补传</button><button id="all">全队</button>
+        </div>
+        <div class="scroll" id="vehicles">
+          <table aria-label="按冻结规则排序的车辆"><thead><tr><th>排名</th><th>车号</th><th>排序分数</th><th>末次缺失</th></tr></thead>
+            <tbody id="roster"></tbody>
+          </table>
+        </div>
+        <p class="note">箭头表示修订后相对原版的名次变化。分数仅用于排序。</p>
+      </section>
+      <section class="card" id="detail" aria-label="单车证据">
+        <div id="vehicleInfo">
+          <div class="row"><h2 id="vehicle"></h2><span class="pill" id="badge"></span><span id="version"></span></div>
+          <div class="comparison" id="comparison"></div>
+          <div class="row readings"><h3>历史读数</h3><label>传感器 <select id="sensor"></select></label></div>
+          <div id="missing"></div>
+          <div id="graph"></div>
+          <p class="caption">从早到晚按观测等距排列，缺失处断开。相对时点不能换算成小时。</p>
+          <div class="scroll" id="evidence">
+            <table aria-label="从新到旧的接纳记录"><thead><tr><th>相对时点</th><th id="field">读数</th><th>到达情况</th><th>读数行</th></tr></thead>
+              <tbody id="history"></tbody>
+            </table>
+          </div>
+          <p class="note" id="source"></p>
+          <p class="note" id="events"></p>
+        </div>
+        <p id="empty" hidden>未找到车辆。检查车号或选择其他筛选条件。</p>
+      </section>
+    </div>
+  </section>
+  <section id="batchView" hidden aria-label="批次对账">
+    <div class="columns">
+      <section class="card">
+        <h2>读数质量</h2>
+        <div class="scroll"><table><thead><tr><th>记录数</th><th>原始版</th><th>本次补传</th><th>修订版</th></tr></thead>
+          <tbody id="counts"></tbody></table></div>
+        <p class="note" id="account"></p>
+        <p class="note">乱序和迟到均只计接纳的记录。比该车此前已接纳的最高时点落后超过 12 个相对单位才计为迟到。</p>
+      </section>
+      <section class="card">
+        <h2>补传与历史处理变化</h2>
+        <div class="scroll"><table><thead><tr><th>合并行</th><th>车号</th><th>相对时点</th><th>原处理</th><th>修订处理</th></tr></thead>
+          <tbody id="changes"></tbody></table></div>
+        <p class="note" id="offset"></p>
+      </section>
+    </div>
+    <section class="card audit"><h2>版本与来源</h2><p id="impact"></p><dl id="hashes"></dl></section>
+  </section>
+  <footer>只读演练　/　观测记录用于核对数据，不能解释模型排序原因或作为维修指令。</footer>
+</main>
+<script type="application/json" id="snapshot">@snapshot@</script>
+<script>@js@</script>
+</body>
+</html>
