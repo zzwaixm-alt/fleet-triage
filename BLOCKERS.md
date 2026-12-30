@@ -44,3 +44,7 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 ## 2026-12-30 上午复核
 
 本地工作台无需新增运行依赖，交互验收使用已安装的 Chrome。无新增用户操作。`gh auth status --hostname github.com` 仍显示 `gist`、`read:org`、`repo`，没有 `workflow`。保留本地工作流，仅发布源码、测试和文档。未发起设备码或更改仓库设置，云端 CI 未验证。
+
+## 2026-12-30 下午复核
+
+`gh auth status --hostname github.com` 显示已登录，当前仍只有 `gist`、`read:org`、`repo`。保留本地工作流，未重启设备认证。Agent 评估材料和判定器只用标准库，无需安装、付款或访问外部数据。无新增用户决策项。本地推理引擎和权重尚未下载或验证。

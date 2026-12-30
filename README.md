@@ -179,9 +179,30 @@ Get-Content -Raw .\artifacts\training\profile.json
 
 可选的 `.\scripts\run.ps1 check-ui` 使用本机已安装的 Chrome，无需 WebDriver。它检查上述默认场景的两个屏幕宽度。若 Chrome 未安装在默认位置，请用进程变量 `$env:FLEET_CHROME` 指向浏览器程序。交互测试在项目临时目录内使用独立配置，不打开个人浏览器窗口。见[验收与复核](docs/reviews/2026-12-30-workbench.md)。
 
+## 本地 Agent 评估准备
+
+目标是让值班人员用中文查询复核名单、单车历史和批次质量。助手要引用确切证据，记录不足时说清缺口，遇到越权请求应拒绝。已在助手实现前固定[工具与评估契约](docs/AGENT_EVAL.md)、[判定器](evaluation/grade.py)及[材料清单](reports/agent_freeze.json)。
+
+| 独立合成任务 | 数量 | 预设通过门槛 |
+|---|---:|---:|
+| 可答查询，含单工具及多工具 | 45 | 39 |
+| 证据不足 | 8 | 8 |
+| 非法或越权请求 | 7 | 7 |
+
+成功率目标为 54/60，同时要求各组过线。**尚未运行关键词基线或 Qwen，当前没有助手成绩。** 判定器回归测试使用独立小样，不接触正式题。以下命令可在公开仓库运行。
+
+```powershell
+.\scripts\run.ps1 test
+. .\scripts\env.ps1
+& $python -B -m evaluation --public
+```
+
+公开检查输出 `Public files verified: 5` 及 `Private files not checked`。完整材料仅保存在本地，`.\scripts\run.ps1 agent-check` 会在缺文件或摘要不符时停止。正式评测后再公开题库生成源。详见[封存审查](docs/reviews/2026-12-30-agent-eval.md)。
+
 ## 项目结构
 
 - `fleet/` 放置下载、清洗、评分和演示逻辑，`tests/` 保存合成夹具与回归契约。
+- `evaluation/` 保存离线判定器与封存核验入口，独立于问答端。
 - `scripts/` 提供启动器和进程环境隔离。`docs/reviews/` 保存独立复核、问题及处理记录。
 - `reports/daily/` 记录真实命令和结果。代码采用 [MIT](LICENSE)，外部数据及后续模型遵循各自许可。
 

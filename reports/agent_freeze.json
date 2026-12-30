@@ -1,0 +1,24 @@
+{
+  "format": "fleet-agent-v1",
+  "groups": {
+    "answerable": 45,
+    "insufficient": 8,
+    "refused": 7
+  },
+  "private": {
+    "artifacts/agent-v1/answers.json": "1a8a874df9a400484bb640ffaf9dd9b147c0ba0ef001bcf280af2aa71b0dd43c",
+    "artifacts/agent-v1/evidence.json": "3e8a5bff9e3ea9bf2ea330659d5ff42ec8e4a447873c7687ae08b4c19d4b2a27",
+    "artifacts/agent-v1/prepare.py": "dbe846b85cbf835bcfa03d580ea62f0d56df0f30f40ee55e924ce4a78e0012ad",
+    "artifacts/agent-v1/questions.json": "dee1570b434d380f373c4b0cbdba74da2570d844b0940bf233f892ae05006f48",
+    "artifacts/agent-v1/snapshots.json": "f3a55c0a98cec5ae110145cf835fd6610e10e7f018aa9b449e56ca16291f41e9"
+  },
+  "public": {
+    "docs/AGENT_EVAL.md": "869a6273079b8328dad15a2103fca0cdbacf9dffbbfa71b1e292246dbe46de10",
+    "docs/EVAL.md": "47d4d31fb230c23b0586ed2d9eaaad668f67238a2b7e031e131a9cb97948bc18",
+    "evaluation/__init__.py": "b6c998f96fb504c7df73ac214e3d1e5945a5bc436bb3d58cf713e7d2578cdad3",
+    "evaluation/grade.py": "4e560ff449bfbf05183b5036ed995a24332908d328bac0d3535c38a0bf6dcba6",
+    "evaluation/seal.py": "aa3a5e7d899a77d3b542bad7f926201fbd9078b099b16166ca802680482c7a39"
+  },
+  "python": "CPython 3.12.16",
+  "seed": 42
+}
