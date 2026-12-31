@@ -56,3 +56,9 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 ## 2026-12-31 凌晨复核
 
 `gh auth status --hostname github.com` 显示登录有效，范围仍为 `gist`、`read:org`、`repo`。继续保留本地工作流，不重复触发网页授权。GitHub Actions 未验证。中文关键词交接与超时处理只用标准库，无新增用户操作。本地 Qwen 权重和 llama.cpp 运行条件仍待下一轮核验，暂未安装或下载。
+
+## 2026-12-31 上午 · 本机内存不足，Qwen 输出未验证
+
+权重和 llama.cpp 已在项目内核对长度与摘要。三次低内存保护中止，未获得模型输出。08:50 的 `.\scripts\run.ps1 qwen-smoke` 报 `low_memory`，可用物理内存 2,121,666,560 字节，可提交余量 2,788,601,856 字节，均低于本机开发保护值 3,302,586,624 字节。命令退出 1，未再次加载。机器可用内存会变化，下轮在没有其他测试运行时先检查，不重复下载。无需新增授权或付费。不调整系统分页、关闭用户程序或安装服务。
+
+这只阻塞真实生成验收和正式模型评估。可用独立合成夹具继续做模型请求、调用预算及失败轨迹验证。`gh auth status --hostname github.com` 仍只有 `gist`、`read:org`、`repo`，云端工作流继续留在本机。

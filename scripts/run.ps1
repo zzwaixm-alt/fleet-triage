@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask')]
+    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask','qwen-check','qwen-smoke')]
     [string]$Action = 'test',
     [string]$BasePython = 'python.exe',
     [string]$Wheelhouse,
@@ -41,6 +41,8 @@ switch ($Action) {
         if ($PSBoundParameters.ContainsKey('Question')) { & $python -B -m fleet.handover $Question }
         else { & $python -B -m fleet.handover }
     }
+    'qwen-check' { & $python -B -m fleet.qwen }
+    'qwen-smoke' { & $python -B -m fleet.qwen --smoke }
     'tools' { & $python -B -m fleet.tool_host }
     'agent-check' { & $python -B -m evaluation }
     'check-ui' { & $python -B scripts/check_workbench.py }

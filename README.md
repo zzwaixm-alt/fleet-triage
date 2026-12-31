@@ -233,6 +233,17 @@ Get-Content -Raw .\artifacts\training\profile.json
 
 每题最多 3 次调用，超时上限 60 秒。宿主在准备好快照后开始计时，逐项核对参数、返回事实与引用，按固定格式展示。演示不持久化问题和轨迹。无模型包也可运行 `.\scripts\run.ps1 test`，用独立合成样例验证交接流程。[交叉审查与复现](docs/reviews/2026-12-31-handover.md)记录了失败样例和限制。
 
+## 本地 Qwen 运行检查
+
+按[本机准备说明](docs/QWEN.md)取得固定的 Qwen3-4B GGUF 权重和 llama.cpp Windows CPU 压缩包后，运行以下命令。
+
+```powershell
+.\scripts\run.ps1 qwen-check
+.\scripts\run.ps1 qwen-smoke
+```
+
+第一条校验文件、引擎版本和可用内存。第二条只在条件满足时尝试一个开发问题，检查模型能否返回正确的批次质量工具请求。本机已验证 2,497,280,256 字节的权重与 11 个运行文件，加载时触发内存保护，真实模型输出仍未验证。`low_memory` 时不启动推理，命令返回非零。`ask` 和合成测试不依赖 Qwen。详见[复核结果](docs/reviews/2026-12-31-qwen.md)。
+
 ## 本地 Agent 评估准备
 
 目标是让值班人员用中文查询复核名单、单车历史和批次质量。助手要引用确切证据，记录不足时说清缺口，遇到越权请求应拒绝。已在助手实现前固定[工具与评估契约](docs/AGENT_EVAL.md)、[判定器](evaluation/grade.py)及[材料清单](reports/agent_freeze.json)。
