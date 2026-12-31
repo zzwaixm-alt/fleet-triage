@@ -318,3 +318,31 @@ def test_legacy_shell_rejects_blank_input_before_bootstrap(tmp_path, question):
                "catch { if ($_.Exception.Message -eq 'Pass a nonempty -Question') { exit 0 }; exit 3 }")
     subprocess.run(["pwsh.exe", "-NoProfile", "-NonInteractive", "-Command", command],
                    cwd=tmp_path, check=True, timeout=20)
+
+
+@pytest.mark.parametrize("request_name,wrong_name", [
+    ("custom", Q), (H, B), (Q, None),
+])
+def test_denied_request_cannot_be_relabelled(fleet, request_name, wrong_name):
+    proposal = dict(tool=request_name, args={})
+    pin = tools.version(fleet)
+    denied = tools.bind(tools.encode(fleet), pin)(tools.encode(proposal))
+    assert denied["error"] and not denied["call"]["executed"]
+    denied["call"]["tool"] = wrong_name
+    with pytest.raises(ValueError):
+        handover._verify(fleet, pin, proposal, denied)
+
+
+def test_summary_hitting_exact_deadline_is_suppressed(monkeypatch, fleet):
+    clock = [0]
+    monkeypatch.setattr(handover, "now_ns", lambda: clock[0])
+    fake_route(monkeypatch, dict(use=[], status="refused", reason="write"))
+
+    def too_late(_):
+        clock[0] = handover.TIME_LIMIT_NS
+        return "late"
+
+    monkeypatch.setattr(handover, "_render", too_late)
+    output = ask(fleet, "开发")
+    assert output["trace"]["outcome"] == "timeout" and output["trace"]["answer"] is None
+    assert output["trace"]["elapsed_ms"] == 60000 and output["summary"] != "late"

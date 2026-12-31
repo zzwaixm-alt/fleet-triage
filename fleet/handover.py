@@ -1,4 +1,4 @@
-"""Trusted orchestration and Chinese rendering for the offline keyword baseline."""
+"""Trusted orchestration and evidence-bound Chinese rendering for both local routes."""
 from __future__ import annotations
 
 import subprocess
@@ -39,14 +39,21 @@ def _remaining(deadline):
     return ns / 1e9
 
 
-def route(question, version, results, deadline):
+def route(question, version, results, deadline, *, capture=None):
     """Each step sees only the question, version and responses to its own proposals."""
     message = tools.encode(dict(question=question, version=version, results=results))
     script = Path(__file__).with_name("keywords.py").resolve()
-    child = subprocess.run([sys.executable, "-I", "-B", "-S", str(script)],
-                           cwd=script.parent.parent, env=tool_host.child_environment(),
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                           input=message, capture_output=True, check=True, timeout=_remaining(deadline))
+    try:
+        child = subprocess.run([sys.executable, "-I", "-B", "-S", str(script)],
+                               cwd=script.parent.parent, env=tool_host.child_environment(),
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                               input=message, capture_output=True, check=True, timeout=_remaining(deadline))
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        if capture:
+            capture(exc.stdout, exc.stderr)
+        raise
+    if capture:
+        capture(child.stdout, child.stderr)
     return child.stdout.decode("utf-8").rstrip("\r\n")
 
 
@@ -60,8 +67,9 @@ def _verify(snapshot, version, request, response):
     error = tools._check(request, snapshot["history"])
     _require(response["error"] == error)
     if error:
+        name = request["tool"] if request.get("tool") in tools.NAMES else None
         _require(call["executed"] is False and call["facts"] is None and call["evidence"] == []
-                 and call["args"] == {} and call["tool"] in (*tools.NAMES, None))
+                 and call["args"] == {} and call["tool"] == name)
         return
     name, args = request["tool"], request["args"]
     _require(call["executed"] is True and call["tool"] == name
@@ -150,11 +158,25 @@ def _render(answer):
     return "\n".join(lines)
 
 
-def ask(snapshot, version, question, *, case_id="dev"):
+def ask(snapshot, version, question, *, case_id="dev", model_step=None, record=None):
     """Keep the trace in the host. Only the validated summary goes to the CLI."""
     start = now_ns()
     deadline = start + TIME_LIMIT_NS
     proposals, results, calls = [], [], []
+    generations = 0
+
+    def started():
+        # Only the trusted launcher fires this hook, once a child actually exists.
+        nonlocal generations
+        _require(generations == index - 1 and index <= 4)
+        generations += 1
+
+    def capture(stdout, stderr):
+        if stdout is not None:
+            record(index, "keyword-stdout", stdout)
+        if stderr is not None:
+            record(index, "keyword-stderr", stderr)
+
     answer = summary = None
     outcome = "fallback"
     try:
@@ -165,10 +187,18 @@ def ask(snapshot, version, question, *, case_id="dev"):
         _require(version == tools.version(owned))
         with ExitStack() as stack:
             submit = None
-            for _ in range(tools.MAX_CALLS + 1):
+            for index in range(1, tools.MAX_CALLS + 2):
                 _remaining(deadline)
-                proposal = route(question, version, deepcopy(results), deadline)
+                if model_step is None:
+                    args = (question, version, deepcopy(results), deadline)
+                    proposal = route(*args, capture=capture) if record else route(*args)
+                else:
+                    _require(index <= 4)
+                    proposal = model_step(question, version, deepcopy(results), deadline, started)
+                    _require(generations == index)
                 proposals.append(proposal)
+                if record:
+                    record(index, "proposal", proposal)
                 _remaining(deadline)
                 _require(tool_host._frame(proposal) != b"null")
                 decision = tools.decode(proposal.encode())
@@ -181,8 +211,14 @@ def ask(snapshot, version, question, *, case_id="dev"):
                 _require(len(calls) < tools.MAX_CALLS)
                 if submit is None:
                     submit = stack.enter_context(tool_host.session(owned, version, deadline_ns=deadline))
+                _remaining(deadline)
+                if record:
+                    record(index, "request", decision)
+                _remaining(deadline)
                 response = deepcopy(submit(proposal))
                 calls.append(response.get("call") if isinstance(response, dict) else None)
+                if record:
+                    record(index, "response", response)
                 _verify(owned, version, decision, response)
                 results.append(response)
     except (TimeoutError, subprocess.TimeoutExpired):
@@ -191,13 +227,14 @@ def ask(snapshot, version, question, *, case_id="dev"):
         outcome = "fallback"
     except (RuntimeError, subprocess.SubprocessError, OSError):
         outcome = "crash"
-    elapsed = (now_ns() - start + 999_999) // 1_000_000
-    if elapsed > 60_000 or outcome == "timeout":
+    finish = now_ns()
+    elapsed = (finish - start + 999_999) // 1_000_000
+    if finish >= deadline or outcome == "timeout":
         outcome, elapsed = "timeout", 60_000
     if outcome != "ok":
         answer, summary = None, FAILURES[outcome]
     trace = dict(id=case_id, version=version, calls=calls, answer=answer, outcome=outcome,
-                 elapsed_ms=elapsed, generations=0)
+                 elapsed_ms=elapsed, generations=generations)
     return dict(trace=trace, proposals=proposals, summary=summary)
 
 

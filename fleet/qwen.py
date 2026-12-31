@@ -145,9 +145,10 @@ def save(path, obj):
         out.write("\n")
 
 
-def probe(exe, model, folder, launch, smoke):
-    cmd = [str(exe), "--model", str(model), *FLAGS, "--prompt", PROMPT]
-    save(folder / "launch.json", dict(launch, argv=cmd, min_start_bytes=MIN_START, smoke=smoke))
+def complete(exe, model, folder, launch, run, *, prompt, deadline_ns=None, on_start=None):
+    """Run one cold completion under both the resource guard and the caller's deadline."""
+    cmd = [str(exe), "--model", str(model), *FLAGS, "--prompt", prompt]
+    save(folder / "launch.json", dict(launch, argv=cmd, min_start_bytes=MIN_START, run=run))
     result = dict(started=False, status="memory_unavailable")
     try:
         free, commit = memory()
@@ -156,15 +157,21 @@ def probe(exe, model, folder, launch, smoke):
     result.update(free_bytes=free, commit_free_bytes=commit)
     if min(free, commit) < MIN_START:
         return dict(result, status="low_memory")
-    if not smoke:
+    if not run:
         return dict(result, status="ready")
 
     stdout = folder / "stdout.bin"
     start = monotonic()
+    cutoff = start + 60 if deadline_ns is None else min(start + 60, deadline_ns / 1e9)
+    if start >= cutoff:
+        return dict(result, status="timeout")
     reason = None
     with stdout.open("xb") as out, (folder / "stderr.bin").open("xb") as log:
         try:
-            proc = subprocess.Popen(cmd, env=environment(exe.parent), cwd=exe.parent,
+            env = environment(exe.parent)
+            if deadline_ns is not None and monotonic() >= cutoff:
+                return dict(result, status="timeout")
+            proc = subprocess.Popen(cmd, env=env, cwd=exe.parent,
                                     stdin=subprocess.DEVNULL, stdout=out, stderr=log,
                                     creationflags=subprocess.CREATE_NO_WINDOW)
         except OSError:
@@ -172,8 +179,11 @@ def probe(exe, model, folder, launch, smoke):
         with proc as child:
             result["started"] = True
             try:
+                if on_start is not None:
+                    on_start()
                 while child.poll() is None:
-                    if monotonic() - start >= 60:
+                    remaining = cutoff - monotonic()
+                    if remaining <= 0:
                         reason = "timeout"
                         break
                     try:
@@ -185,21 +195,39 @@ def probe(exe, model, folder, launch, smoke):
                     if free < 192 * MIB or commit < 448 * MIB:
                         reason = "memory_stop"
                         break
-                    sleep(.1)
+                    sleep(min(.1, remaining))
             finally:
                 if child.poll() is None:
                     child.kill()
                 code = child.wait()
     elapsed = monotonic() - start
     if reason is None:
-        if elapsed >= 60:
+        if elapsed >= cutoff - start:
             reason = "timeout"
         elif code != 0:
             reason = "crash"
         else:
-            reason = "passed" if valid(stdout.read_bytes()) else "invalid_output"
+            reason = "complete"
     return dict(result, status=reason, returncode=code, elapsed_ms=round(elapsed * 1000),
                 min_free_bytes=free, min_commit_free_bytes=commit)
+
+
+def probe(exe, model, folder, launch, smoke):
+    result = complete(exe, model, folder, dict(launch, smoke=smoke), smoke, prompt=PROMPT)
+    if result["status"] == "complete":
+        result["status"] = "passed" if valid((folder / "stdout.bin").read_bytes()) else "invalid_output"
+    return result
+
+
+def describe(exe, spec):
+    version = subprocess.run([str(exe), "--version"], env=environment(exe.parent), cwd=exe.parent,
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=10, check=True,
+                             creationflags=subprocess.CREATE_NO_WINDOW)
+    banner = (version.stdout + version.stderr).decode("utf-8").strip()
+    if "build 13840, commit 4943bdb97" not in banner:
+        raise ValueError("Unexpected llama.cpp version")
+    return dict(manifest=spec, version=banner, cpu=os.environ["PROCESSOR_IDENTIFIER"],
+                device="CPU", gpu_layers=0, prompt_template="Qwen3, enable_thinking=false")
 
 
 def main():
@@ -208,16 +236,9 @@ def main():
     args = parser.parse_args()
     spec = profile()
     with runtime(BASE, spec) as (exe, model):
-        version = subprocess.run([str(exe), "--version"], env=environment(exe.parent), cwd=exe.parent,
-                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=10, check=True,
-                                 creationflags=subprocess.CREATE_NO_WINDOW)
-        banner = (version.stdout + version.stderr).decode("utf-8").strip()
-        if "build 13840, commit 4943bdb97" not in banner:
-            raise ValueError("Unexpected llama.cpp version")
+        launch = describe(exe, spec)
         print(f"Verified {model.stat().st_size} model bytes and {len(spec['files'])} runtime files")
         folder = Path(tempfile.mkdtemp(dir=BASE, prefix="dev-"))
-        launch = dict(manifest=spec, version=banner, cpu=os.environ["PROCESSOR_IDENTIFIER"],
-                      device="CPU", gpu_layers=0, prompt_template="Qwen3, enable_thinking=false")
         result = probe(exe, model, folder, launch, args.smoke)
         save(folder / "result.json", result)
         print(folder.relative_to(ROOT))

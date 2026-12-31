@@ -1,12 +1,12 @@
 param(
-    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask','qwen-check','qwen-smoke')]
+    [ValidateSet('test','demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask','ask-trace','agent','qwen-check','qwen-smoke')]
     [string]$Action = 'test',
     [string]$BasePython = 'python.exe',
     [string]$Wheelhouse,
     [string]$Question
 )
 $ErrorActionPreference = 'Stop'
-if ($Action -eq 'ask' -and $PSBoundParameters.ContainsKey('Question') -and
+if ($Action -in @('ask','ask-trace','agent') -and $PSBoundParameters.ContainsKey('Question') -and
     [string]::IsNullOrWhiteSpace($Question)) {
     throw 'Pass a nonempty -Question'
 }
@@ -40,6 +40,11 @@ switch ($Action) {
     'ask' {
         if ($PSBoundParameters.ContainsKey('Question')) { & $python -B -m fleet.handover $Question }
         else { & $python -B -m fleet.handover }
+    }
+    { $_ -in @('ask-trace','agent') } {
+        $mode = if ($Action -eq 'agent') { 'qwen' } else { 'keywords' }
+        if ($PSBoundParameters.ContainsKey('Question')) { & $python -B -m fleet.agent $mode $Question }
+        else { & $python -B -m fleet.agent $mode }
     }
     'qwen-check' { & $python -B -m fleet.qwen }
     'qwen-smoke' { & $python -B -m fleet.qwen --smoke }

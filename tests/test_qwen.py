@@ -242,3 +242,32 @@ def test_memory_read_error_never_starts_model(monkeypatch, tmp_path):
     monkeypatch.setattr(subprocess, "Popen", lambda *a, **kw: pytest.fail("launched"))
     result = qwen.probe(tmp_path / qwen.EXE, tmp_path / "model", tmp_path, {}, True)
     assert result == {"started": False, "status": "memory_unavailable"}
+
+
+def test_question_cutoff_consumed_before_process_creation(tmp_path, monkeypatch):
+    monkeypatch.setattr(qwen, "memory", lambda: (HIGH, HIGH))
+    monkeypatch.setattr(qwen, "monotonic", lambda: 77)
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **kw: pytest.fail("late launch"))
+    out = qwen.complete(tmp_path / qwen.EXE, tmp_path / "model", tmp_path, {}, True,
+                        prompt="本题", deadline_ns=77_000_000_000, on_start=lambda: pytest.fail("started"))
+    assert out["status"] == "timeout" and not out["started"]
+
+
+def test_process_may_use_only_remaining_time(tmp_path, monkeypatch):
+    calls, child = [], Child(None)
+    monkeypatch.setattr(qwen, "memory", lambda: (HIGH, HIGH))
+    ticks = iter([75.97, 75.98, 76.0, 76.01, 76.02])
+    monkeypatch.setattr(qwen, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(qwen, "sleep", lambda s: pytest.fail("deadline already reached"))
+
+    def launch(cmd, **kwargs):
+        assert cmd[-2:] == ["--prompt", "开发查询"]
+        kwargs["stdout"].write(b"partial")
+        return child
+
+    monkeypatch.setattr(subprocess, "Popen", launch)
+    out = qwen.complete(tmp_path / qwen.EXE, tmp_path / "model", tmp_path, {}, True,
+                        prompt="开发查询", deadline_ns=76_000_000_000, on_start=lambda: calls.append(1))
+    assert calls == [1] and child.killed and child.waited
+    assert out["status"] == "timeout" and out["started"]
+    assert (tmp_path / "stdout.bin").read_bytes() == b"partial"
