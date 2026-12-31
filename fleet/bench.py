@@ -1,4 +1,4 @@
-"""Synthetic rehearsal of the frozen CSV ingestion benchmark. Never open real inputs."""
+"""Shared CSV measurement checks and the synthetic-only rehearsal command."""
 from __future__ import annotations
 
 import csv
@@ -53,10 +53,10 @@ def generate(raw):
     return pins
 
 
-def launch(folder, index, pins):
+def launch(folder, index, pins, *, timeout=180):
     child = subprocess.run([sys.executable, "-B", "-m", "fleet.bench_worker"], cwd=ROOT,
                            input=json.dumps([str(folder), index, pins]), text=True,
-                           stdout=subprocess.PIPE, check=True, timeout=180)
+                           stdout=subprocess.PIPE, check=True, timeout=timeout)
     return json.loads(child.stdout)
 
 
@@ -76,13 +76,18 @@ def schema(rows, columns, types):
         raise ValueError("Wrong Parquet schema")
 
 
-def check_rows(db, source, snapshot, start, size):
-    """Read every published field back against the fixed synthetic input order."""
+def ordered_rows(db, snapshot):
     rows = db.execute("SELECT * FROM read_parquet(?) ORDER BY source_row",
                       [str(snapshot / "readouts.parquet")])
     columns = ("vehicle_id", "time_step", "source_row", "out_of_order", "late", *SENSORS)
     types = ("BIGINT", "DECIMAL(24,10)", "BIGINT", "BOOLEAN", "BOOLEAN") + ("DOUBLE",)*len(SENSORS)
     schema(rows, columns, types)
+    return rows
+
+
+def check_rows(db, source, snapshot, start, size):
+    """Read every published field back against the fixed synthetic input order."""
+    rows = ordered_rows(db, snapshot)
     with source.open(newline="", encoding="utf8") as stream:
         original = csv.reader(stream)
         if tuple(next(original)) != HEADER:
@@ -108,10 +113,11 @@ def check_rows(db, source, snapshot, start, size):
         raise ValueError("Unexpected exception rows")
 
 
-def verify(folder, index, pins, row):
+def verify(folder, index, pins, row, *, raw=None, inspect=None):
     """Reconcile both published partitions after all timings, without replaying ingestion."""
     trial = local(folder / f"trial-{index}")
-    if type(row["index"]) is not int or row["index"] != index or row["parts"].keys() != FLEET.keys():
+    raw = folder / "raw" if raw is None else raw
+    if type(row["index"]) is not int or row["index"] != index or row["parts"].keys() != set(scheduler.PARTS):
         raise ValueError("Wrong trial or split")
     with closing(sqlite3.connect(local(trial / "runs.db").as_uri() + "?mode=ro", uri=True)) as db:
         if db.execute("SELECT count(*) FROM runs").fetchone()[0] != 2:
@@ -124,13 +130,12 @@ def verify(folder, index, pins, row):
             WHERE p.split=r.split AND p.sha=r.sha AND p.version=r.version
               AND r.state='ok' AND r.ended IS NOT NULL ORDER BY p.split
         """).fetchall()
-    if [r[0] for r in published] != sorted(FLEET):
+    if [r[0] for r in published] != sorted(scheduler.PARTS):
         raise ValueError("Incomplete publication")
     totals = dict.fromkeys(COUNTS, 0)
     with connection(local(folder / "audit")) as db:
         for split, release, sha, details in published:
-            start, size = FLEET[split]
-            source = local(folder / "raw" / f"{split}_operational_readouts.csv")
+            source = local(raw / f"{split}_operational_readouts.csv")
             stats = row["parts"][split]
             if (release != scheduler.RELEASE or sha != pins[source.name] or digest(source) != sha
                     or stats["input_sha256"] != sha or canonical(json.loads(details)) != canonical(stats)):
@@ -141,13 +146,17 @@ def verify(folder, index, pins, row):
             manifest = json.loads(local(snapshot / "batch.json").read_bytes())
             if canonical(manifest) != canonical(stats) or stats["outputs"] != outputs:
                 raise ValueError("Inconsistent Parquet manifest")
-            expected = (8*size+4, 8*size, 1, 3, 3*size, 2*size, 8*size)
+            if inspect is None:
+                start, size = FLEET[split]
+                expected = (8*size+4, 8*size, 1, 3, 3*size, 2*size, 8*size)
+                check_rows(db, source, snapshot, start, size)
+            else:
+                expected = inspect(db, source, snapshot, outputs)
             for key, value in zip((*COUNTS, "inserted"), expected, strict=True):
                 if type(stats[key]) is not int or stats[key] != value:
                     raise ValueError(f"Unexpected count for {key}")
                 if key != "inserted":
                     totals[key] += value
-            check_rows(db, source, snapshot, start, size)
     return dict(index=index, wall_ns=row["wall_ns"], peak_rss_bytes=row["peak_rss_bytes"],
                 counts=totals)
 

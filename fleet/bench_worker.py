@@ -70,7 +70,7 @@ def solo_job():
         kernel.CloseHandle(job)
 
 
-def measure(folder, index, pins, peak):
+def measure(folder, index, pins, peak, *, raw=None):
     from . import scheduler
 
     if type(index) is not int or not 0 <= index < 6:
@@ -81,7 +81,7 @@ def measure(folder, index, pins, peak):
         raise ValueError("Two different input digests required")
     target = folder / f"trial-{index}"
     target.mkdir()  # Refuse even an old empty directory.
-    raw = folder / "raw"
+    raw = folder / "raw" if raw is None else raw
     if any((raw / name).resolve() != raw / name for name in names):
         raise ValueError("Input redirection")
     start = clock()
@@ -94,10 +94,15 @@ def main():
     folder, index, pins = json.load(sys.stdin)
     folder = Path(folder)
     if (folder.resolve() != folder or not folder.is_relative_to(ROOT)
-            or not folder.name.startswith("synthetic-")):
-        raise ValueError("Expected a project-local synthetic directory")
+            or not folder.name.startswith(("synthetic-", "development-"))):
+        raise ValueError("Expected a project-local benchmark directory")
     with solo_job() as peak:
-        print(json.dumps(measure(folder, index, pins, peak), allow_nan=False))
+        raw = None
+        if folder.name.startswith("development-"):
+            from .bench_dev import worker_source
+
+            raw = worker_source(folder, pins)
+        print(json.dumps(measure(folder, index, pins, peak, raw=raw), allow_nan=False))
 
 
 if __name__ == "__main__":

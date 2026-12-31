@@ -41,4 +41,35 @@ $peak = ($report.samples | Measure-Object -Property peak_rss_bytes -Maximum).Max
 [pscustomobject]@{ First = $rates[0]; Median = $ordered[2]; Slowest = $ordered[0]; PeakMiB = $peak / 1MB }
 ```
 
-完整开发集压测需单独实现真实输入的只读核对，并在资源充足时按[冻结协议](EVAL.md)执行。不可将上述合成结果用于判定真实开发集目标。
+合成结果仅用于验证测量流程。真实开发集目标见[冻结协议](EVAL.md)。
+
+## 开发集清洗压测
+
+在项目根目录的 PowerShell 7 中先运行 `.\scripts\run.ps1 bench-check`。输入限于 `data/scania-v3/` 下的两份本地文件。命令只读取白名单中的文件和仓库内的摘要清单，不联网。首次安装 Python 依赖可按 [README](../README.md#快速开始) 指定离线 wheel 目录。
+
+| 文件 | 字节 | 去表头行数 |
+|---|---:|---:|
+| `train_operational_readouts.csv` | 1,219,209,878 | 1,122,452 |
+| `validation_operational_readouts.csv` | 215,593,159 | 196,227 |
+
+按固定名称、字节数、[SHA-256](scania-v3.json) 和 107 列表头核对。两份固定文件为无跨行字段的数值表，预检按物理行数计数，处理末尾有无换行两种情况。正式运行时父进程从输入核验至输出审计持有 Windows 只读共享句柄，禁止修改或替换文件。预检会读取全部字节，首轮可能命中系统文件缓存。
+
+- `ready` 表示预检通过，完成轮次仍是 0。此时可运行 `.\scripts\run.ps1 bench-dev`。该命令也会完整预检。两条命令共用组锁，任何时刻只允许一组进入测量。请避免与推理、训练或整套测试并行。
+- `blocked` 表示资源不够。每轮前物理可用内存和系统可提交余量均需至少 3,536,870,912 字节，按 DuckDB 的 3 GB 配置加 512 MiB 启动余量估算。磁盘需留足剩余轮数加两份临时空间的输入体积，另留 1 GiB，首轮共 12,552,166,120 字节。预检不能保证后续峰值，也不改变冻结的 6 GiB RSS 目标。
+- `failed` 表示输入、组锁、读取资源、工作进程或核对出错。`blocked` 与 `failed` 均返回非零。查看首行相对目录中的 `status.json` 和已落盘的记录。若强制中断或磁盘不可写，状态也可能缺失。保留原目录，排除故障后从新组开始，不能单独补一轮或选快的轮次拼接。
+
+`artifacts/bench-development/development-*/` 中的 `run.json` 记录启动时间与环境，`inputs.json` 记录两份读数，`resources-N.json` 为逐轮资源检查，`measure-N.json` 与 `trial-N/` 对应同轮计时和实际产物。暂不公开原始车辆数据。开发集沿用上面的单进程测量边界和六轮统计，正式轮次不使用合成预演的 180 秒超时。在 5,000 行/秒时单轮预计耗时约 264 秒，慢轮与超出内存目标的轮次均保留。`orchestration_ns` 另计本次从准备运行记录、输入核验至汇总前的总耗时。
+
+六轮后逐轮重算来源及产物摘要、检查账本和两个分区的发布状态。按[已核验的 v3 输入](reviews/2026-12-28-phase-2a.md)要求所有行接纳，异常表为空。独立 CSV 解析按来源行对照车号、精确时点、105 个传感器、空值和按车历史最大时点重算的乱序与迟到标志。同一组内，仅当输入和两份输出摘要全部相同，才复用先前的逐行比对结果。
+
+### 读取可采信的结果
+
+将 `$folder` 设为命令打印的实际相对路径。下列检查同时要求完成状态、六轮数据、匹配的汇总摘要和可复算的统计。只出现 `status.json` 或 `summary.pending` 时没有可用成绩。
+
+```powershell
+. .\scripts\env.ps1
+$folder = 'artifacts\bench-development\development-替换为本次目录后缀'
+& $python -B -c "import sys; from pathlib import Path; from fleet.bench_dev import published; r=published(Path(sys.argv[1]).absolute()); print(r['stats'], r['targets'])" $folder
+```
+
+吞吐与内存达标标记分别按后五轮中位数 ≥5,000 行/秒、六轮最大峰值 ≤6 GiB 判断。另报首轮及后五轮最慢值。正式测量前只能报告预检状态和合成测试数据。

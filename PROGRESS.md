@@ -115,3 +115,10 @@
 - 北京时间 20:45 从本地 `b3deebd`、公开 `16c0e81` 恢复。`.\scripts\run.ps1 qwen-check` 仍为 `low_memory`、退出 1，未启动推理。按冻结协议转入独立的清洗压测准备，未接触正式题或车辆测试集。
 - `.\scripts\run.ps1 bench-demo` 在 6 个新目录各处理 8,008 行合成数据。主环境首轮 6,412.19 行/秒，后五轮中位数 6,520.88，最慢 6,294.49，六轮最大峰值 RSS 86.36 MiB。独立副本分别为 6,455.57、6,412.60、6,049.94 行/秒和 87.41 MiB。逐字段核对 48,048 行、6 个账本及 24 个 Parquet 文件，差异 0。
 - 初版专项 29 项通过，复审增加的 10 项回归先失败后通过。专项 39 项通过，18.19 秒。`.\scripts\run.ps1 test` 两个环境各通过 574 项，用时 124.22 和 118.81 秒。见[复核](docs/reviews/2026-12-31-bench.md)、[合成结果](reports/bench_synthetic.json)与[晚间补充](reports/daily/2026-12-31.md)。开发集吞吐、进程峰值和增量队列延迟仍待实测。
+
+## 2027-01-01 凌晨 · 开发集清洗压测入口与只读预检
+
+- 北京时间 02:48 从本地 `3c72a0f`、公开 `d665f42` 恢复。`.\scripts\run.ps1 qwen-check` 返回 `low_memory`、退出 1，无真实推理。本轮推进阶段 3 的独立数据管道测量。
+- 新增 `bench-check` 和 `bench-dev`。预审发现 180 秒超时会截断满足吞吐目标的轮次。复审后补充 6 个用例，先复现并发运行、状态写盘、汇总读回和审计定位 4 个缺口，再修复。`& $python -B -m pytest tests/test_dev_bench.py -q --tb=line` 返回 34 项通过，21.60 秒。
+- `.\scripts\run.ps1 test` 与独立离线副本各 608 项通过，用时 161.66、151.57 秒。独立副本缺少 CSV 时 `bench-check` 退出 1，0 轮，无汇总。`& $python -B -m evaluation --public` 核对 5 份公开文件，未加载封存材料。
+- `.\scripts\run.ps1 bench-check` 两次核对 2 个文件，1,318,679 行，1,434,803,037 字节。首次 `development-m_n1u7zw` 和最终 `development-c4220je6` 的 `inputs.json` 完全一致，均缺少可用物理内存和可提交余量，退出 1，未启动正式清洗。详见[复核](docs/reviews/2027-01-01-devbench.md)和[今日日报](reports/daily/2027-01-01.md)。未触及验证标签、测试集和正式题。

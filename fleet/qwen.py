@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import ctypes
 import hashlib
 import json
 import os
@@ -15,6 +14,7 @@ from pathlib import Path
 from time import monotonic, sleep
 
 from . import tools
+from .win_resources import memory, readonly
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / ".local" / "qwen"
@@ -60,24 +60,13 @@ def verified(base, item):
     path = base / filename(item["name"])
     if path.resolve() != path or not path.is_file():
         raise FileNotFoundError(f"Expected a local file. See docs/QWEN.md for {path.name}")
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    open_file = kernel.CreateFileW
-    open_file.argtypes = (ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
-                          ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p)
-    open_file.restype = ctypes.c_void_p
-    # GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL
-    handle = open_file(str(path), 0x80000000, 1, None, 3, 0x80, None)
-    if handle == ctypes.c_void_p(-1).value:
-        raise ctypes.WinError(ctypes.get_last_error())
-    try:
+    with readonly(path):
         if path.stat().st_size != item["bytes"]:
             raise ValueError(f"Size mismatch for {path.name}")
         with path.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != item["sha256"]:
                 raise ValueError(f"SHA-256 mismatch for {path.name}")
         yield path
-    finally:
-        kernel.CloseHandle(ctypes.c_void_p(handle))
 
 
 @contextmanager
@@ -108,20 +97,6 @@ def environment(directory):
                OMP_NUM_THREADS="4", HF_HUB_OFFLINE="1", LLAMA_OFFLINE="1",
                LLAMA_CACHE=str(directory / "cache"))
     return env
-
-
-class MemoryStatus(ctypes.Structure):
-    _fields_ = [("size", ctypes.c_uint32), ("load", ctypes.c_uint32)] + [
-        (k, ctypes.c_uint64) for k in ("total", "free", "limit", "commit_free", "virtual", "vfree", "ext")
-    ]
-
-
-def memory():
-    status = MemoryStatus()
-    status.size = ctypes.sizeof(status)
-    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
-        raise ctypes.WinError()
-    return status.free, status.commit_free
 
 
 def payload(raw):

@@ -91,6 +91,12 @@ $base = Join-Path (Get-Item -LiteralPath (Get-Command git.exe).Source).Directory
 
 这里只验证测量流程。小样的传感器是合成整数，正式开发集有 1,318,679 行，吞吐和内存目标仍待实测。见[测量边界](docs/OPERATIONS.md#清洗压测预演)、[逐轮数据](reports/bench_synthetic.json)和[审查记录](docs/reviews/2026-12-31-bench.md)。
 
+### 开发集清洗压测
+
+已备好开发集的用户可运行 `.\scripts\run.ps1 bench-check`。该命令只核对训练和验证两份读数 CSV 及本机资源，不下载数据，不加载标签。看到 `ready` 后用 `.\scripts\run.ps1 bench-dev` 启动六轮独立清洗。正式命令会重新核对输入，并在每轮启动前检查资源。
+
+本机预检核对了 1,434,803,037 字节和 1,318,679 行。可用物理内存和系统可提交余量不足，返回 `blocked`，完成 0 轮。请勿将预检或合成预演当作真实吞吐成绩。见[运行与验收方法](docs/OPERATIONS.md#开发集清洗压测)及[预检复核](docs/reviews/2027-01-01-devbench.md)。
+
 ## 生成训练快照
 
 在读数入库后执行以下命令。只用训练表。程序从账本确认版本，校验原始文件和 Parquet，关联车辆规格与维修随访。每辆车抽取最多 3 个合格时点，同一辆车所有快照只属于一个折。

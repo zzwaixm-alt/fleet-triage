@@ -74,3 +74,11 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 独立执行 `.\scripts\run.ps1 qwen-check` 得到 `low_memory`、`started=false`、退出 1。物理可用 1,544,159,232 字节，可提交余量 2,228,703,232 字节，均低于 3,302,586,624 字节的本机开发保护值。本轮未加载推理模型。真实 Qwen 输出和助手对照仍未验证。无新增授权、依赖或付费决策。
 
 合成清洗压测预演可独立执行。完整开发集 1,318,679 行的吞吐和峰值尚未测量，后续需先验证只读输入与资源条件。`gh auth status --hostname github.com` 仍只含 `gist`、`read:org`、`repo`。云端工作流保留本地，未重试授权。
+
+## 2027-01-01 凌晨 · 两项独立资源检查
+
+- `.\scripts\run.ps1 qwen-check` 核验本地文件后返回 `low_memory`、`started=false`，退出 1。物理可用 1,297,854,464 字节，可提交余量 1,776,730,112 字节，均低于启动保护值 3,302,586,624 字节。真实 Qwen 生成及助手对照仍未验证。
+- `.\scripts\run.ps1 bench-check` 首次核对 1,318,679 行，两份读数摘要均匹配。物理可用 1,272,123,392 字节，可提交余量 1,718,534,144 字节，均低于本机启动估计 3,536,870,912 字节。磁盘满足要求。退出 1，开发集压测 0 轮，吞吐和内存峰值未验证。
+- 后续在空闲窗口分别预检，不调整系统设置、不强制关闭其他程序、不购买算力。当前无新增用户决策项。`gh auth status --hostname github.com` 登录有效，范围为 `gist`、`read:org`、`repo`，本地保留工作流，GitHub Actions 仍未验证。
+
+测试结束后 03:01 复查，`bench-check` 物理可用 1,182,371,840 字节，可提交余量 1,674,043,392 字节。输入核验结果与首次相同，仍为 `blocked`。本机记录见 `artifacts/bench-development/development-c4220je6/`。

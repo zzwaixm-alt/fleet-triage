@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('test','demo','bench-demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask','ask-trace','agent','qwen-check','qwen-smoke')]
+    [ValidateSet('test','demo','bench-demo','bench-check','bench-dev','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask','ask-trace','agent','qwen-check','qwen-smoke')]
     [string]$Action = 'test',
     [string]$BasePython = 'python.exe',
     [string]$Wheelhouse,
@@ -34,6 +34,8 @@ switch ($Action) {
     'test'  { & $python -B -m pytest -q }
     'demo'  { & $python -B -m fleet.demo }
     'bench-demo' { & $python -B -m fleet.bench }
+    'bench-check' { & $python -B -m fleet.bench_dev }
+    'bench-dev' { & $python -B -m fleet.bench_dev --run }
     'fetch' { & $python -B -m fleet.download }
     'small' { & $python -B -m fleet.download --small }
     'audit' { & $python -B -m fleet.audit }
