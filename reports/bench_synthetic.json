@@ -1,0 +1,99 @@
+{
+  "scope": "synthetic-only",
+  "seed": 42,
+  "threads": 4,
+  "pins": {
+    "train_operational_readouts.csv": "422a8f6132e7757896b92fd923eb0baa71997ac1b4b1e9f858b3bd200cf87ff8",
+    "validation_operational_readouts.csv": "acb331d2243dbab9e1613ac3fc8cf79df3d7012df7674d881767e75fe6553d98"
+  },
+  "samples": [
+    {
+      "index": 0,
+      "wall_ns": 1248871500,
+      "peak_rss_bytes": 89780224,
+      "counts": {
+        "input": 8008,
+        "accepted": 8000,
+        "duplicate": 2,
+        "isolated": 6,
+        "out_of_order": 3000,
+        "late": 2000
+      }
+    },
+    {
+      "index": 1,
+      "wall_ns": 1272223800,
+      "peak_rss_bytes": 89616384,
+      "counts": {
+        "input": 8008,
+        "accepted": 8000,
+        "duplicate": 2,
+        "isolated": 6,
+        "out_of_order": 3000,
+        "late": 2000
+      }
+    },
+    {
+      "index": 2,
+      "wall_ns": 1183209000,
+      "peak_rss_bytes": 89571328,
+      "counts": {
+        "input": 8008,
+        "accepted": 8000,
+        "duplicate": 2,
+        "isolated": 6,
+        "out_of_order": 3000,
+        "late": 2000
+      }
+    },
+    {
+      "index": 3,
+      "wall_ns": 1257108400,
+      "peak_rss_bytes": 89444352,
+      "counts": {
+        "input": 8008,
+        "accepted": 8000,
+        "duplicate": 2,
+        "isolated": 6,
+        "out_of_order": 3000,
+        "late": 2000
+      }
+    },
+    {
+      "index": 4,
+      "wall_ns": 1190840700,
+      "peak_rss_bytes": 89505792,
+      "counts": {
+        "input": 8008,
+        "accepted": 8000,
+        "duplicate": 2,
+        "isolated": 6,
+        "out_of_order": 3000,
+        "late": 2000
+      }
+    },
+    {
+      "index": 5,
+      "wall_ns": 1228055300,
+      "peak_rss_bytes": 90558464,
+      "counts": {
+        "input": 8008,
+        "accepted": 8000,
+        "duplicate": 2,
+        "isolated": 6,
+        "out_of_order": 3000,
+        "late": 2000
+      }
+    }
+  ],
+  "stats": {
+    "first_rows_s": 6412.188924160732,
+    "median_rows_s": 6520.878986475609,
+    "slowest_rows_s": 6294.490010326799,
+    "max_peak_rss_bytes": 90558464
+  },
+  "python": "3.12.16",
+  "duckdb": "1.4.4",
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "orchestration_ns": 11938832300
+}
