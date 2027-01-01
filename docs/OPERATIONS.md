@@ -179,3 +179,36 @@ $r.orders | Select-Object seed, rows, singletons, history_references, out_of_ord
 ```
 
 演练与 `seal-demo` 使用不同的合成车群。这里检查输入到特征的环节，尚未把结果交给评分封存入口，也没有对真实车辆作效果判断。
+
+## 真实验证分区的无标签预检
+
+在已按本页接入流程发布 v2 的项目根目录运行以下命令。此步骤离线使用本地文件，不下载数据、不启动调度器或模型。只有两张验证 CSV 获准作为原始输入，文件名、字节数和 SHA-256 都须与固定版本相符。缺文件时停止。无需重新运行 `ingest` 或再次读取标签。
+
+```powershell
+. .\scripts\env.ps1
+& $python -B -m pytest -q tests/test_validation_check.py
+.\scripts\run.ps1 validation-check
+```
+
+成功首行打印本次 `artifacts\validation-check\check-…` 的路径。把首行路径赋给 `$folder` 后核对与[公开汇总](../reports/validation_check.json)的稳定字段。示例给出本机记录路径，新环境请使用对应的实际路径。
+
+```powershell
+$folder = 'artifacts\validation-check\check-c7y54gg_'
+$r = Get-Content -LiteralPath (Join-Path $folder 'summary.json') -Raw | ConvertFrom-Json
+$ref = Get-Content -LiteralPath reports/validation_check.json -Raw | ConvertFrom-Json
+foreach ($k in 'scope','inputs','counts','roster_sha256','cutoffs_sha256') {
+    if (($r.$k | ConvertTo-Json -Compress) -cne ($ref.$k | ConvertTo-Json -Compress)) {
+        throw "Mismatch in $k"
+    }
+}
+$r.counts
+```
+
+1. 名册由 `validation_specifications.csv` 唯一车号生成。8 个规格字段不得为空白。`validation_operational_readouts.csv` 中的车号必须全部在册，核对结束时每辆车至少有一条读数。
+2. 持有现有写入锁文件的只读句柄。存在 SQLite 恢复文件时停止。按 `published` 的验证指针读取唯一的成功运行，核对两侧的分区、版本、输入及运行回执，校验 `batch.json` 和两张 Parquet 的摘要。`publication` 保存本次具体发布身份，运行号和二进制文件摘要可能随重建而异。首次接纳 196,227 行，同一批重放可新增 0 行。
+3. 先核对完整列名和类型。拒绝表必须为空。只对读数表的车号、十进制时点、源行号、乱序和迟到五列按源行号排序。流式读取 CSV，按车拒绝重复时点，逐行与排序结果核对。时点低于此前最高值为乱序，差值严格大于 12 才标为迟到。程序保留所有业务键用于判重。该步骤单线程，DuckDB 缓冲内存设置为 64 MB，Python 集合和进程总占用另计。这个配置只用于预检，开发集清洗压测的配置保持不变。
+4. `roster_sha256` 对应按数值升序的车号数组。`cutoffs_sha256` 对应同顺序的二维数组，每项为 `[车号, 最大时点字符串, 最大时点读数行号, 该车读数总数, 规格行号]`。时点保留 10 位小数，首条记录行号为 2。两者都使用无多余空格的 JSON、UTF-8、SHA-256。历史引用数按每车条数与 5 中较小者求和，只表示预计窗口大小。
+
+本次应看到 5,046 辆、196,227 条、4 辆仅单条历史、每车 1 至 209 条、最近窗口合计 25,104 条。该输入没有乱序和迟到。异常场景由合成测试单独覆盖。程序不导出逐车信息，未检查传感器数值、特征或预测结果。
+
+每次创建独立目录。预检失败时返回非零，在本次目录中记录 `failure.json` 的步骤与异常类型，无成功汇总。按 `inputs`、`roster`、`publication`、`keys`、`save` 定位到输入校验、规格名册、发布身份、逐行比对或落盘。目录不可写或进程中断时可能没有失败文件，缺少本次完整 `summary.json` 时不得使用旧汇总代替。遇到活动写入或未清理的日志文件，先核对接入状态，禁止手工删除账本、日志或改写摘要。

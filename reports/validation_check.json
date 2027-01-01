@@ -1,0 +1,29 @@
+{
+  "scope": "scania-v3-validation-keys",
+  "inputs": {
+    "validation_specifications.csv": "a31e832846538dd7a1829108b69420d9377dcd05d6446d8ac1270a974fc58ae2",
+    "validation_operational_readouts.csv": "1e1597eec866588c2ad95eb923555ad719c64b3697d9140f9cec6809349809af"
+  },
+  "publication": {
+    "version": "v2",
+    "run_id": 4,
+    "inserted": 0,
+    "batch_sha256": "11f8c5f90e093d9d8a1ac02438f947afc81f4758443613af99498293577413a2",
+    "outputs": {
+      "readouts.parquet": "ff5178a23b694738f23773720b30b673df307ea1339a97e64ae2bb3ae074e65c",
+      "exceptions.parquet": "595143c9da0908ac700c566c2a64360f2d384e5ae4e48b6c422caf5214dd7a86"
+    }
+  },
+  "counts": {
+    "vehicles": 5046,
+    "rows": 196227,
+    "singletons": 4,
+    "min_history": 1,
+    "max_history": 209,
+    "history_references": 25104,
+    "out_of_order": 0,
+    "late": 0
+  },
+  "roster_sha256": "d54b00d848fbd52364f46178cc6e36ca90c3f38b253a94d271a7ebfd376377e6",
+  "cutoffs_sha256": "d2450b29f8045a48cf5594ca653ae00ef68f8b2225bd1014b99482a4c2bc3231"
+}
