@@ -1,6 +1,6 @@
 # 项目状态
 
-北京时间 2027-01-01。A+ 已明确批准。阶段 2C 的离线工作台已通过验收。A+ 本地助手的独立合成评估材料与判定器已封存。三项只读工具和中文关键词交接已在合成样例上跑通。已接入本地模型提议和记录接口，已验证关键词路径与独立测试替身。受可用内存限制，真实 Qwen 生成尚未通过。阶段 3 已在合成小样上预演 CSV 至 Parquet 的吞吐和内存测量，并核对两份真实开发读数。实际六轮压测尚受可用内存限制。合成增量队列已完成一次完整的 30 批测量，P95 为 2.556 秒，达到 ≤10 秒的目标。六方法评分先封存再联结标签的流程已通过合成演练，真实验证尚未执行。
+北京时间 2027-01-01。A+ 已明确批准。阶段 2C 的离线工作台已通过验收。A+ 本地助手的独立合成评估材料与判定器已封存。三项只读工具和中文关键词交接已在合成样例上跑通。已接入本地模型提议和记录接口，已验证关键词路径与独立测试替身。受可用内存限制，真实 Qwen 生成尚未通过。阶段 3 已在合成小样上预演 CSV 至 Parquet 的吞吐和内存测量，并核对两份真实开发读数。实际六轮压测尚受可用内存限制。合成增量队列已完成一次完整的 30 批测量，P95 为 2.556 秒，达到 ≤10 秒的目标。六方法评分封存与无标签输入对齐已分别通过合成演练，真实验证尚未执行。
 
 ## 会话恢复
 
@@ -9,7 +9,7 @@
 ## 当前进度
 
 - [冻结协议](docs/EVAL.md) 在 `48ba173` 提交。开发集六文件已校验，审计车号交集 0。`.\scripts\run.ps1 ingest` 接纳 1,318,679 行，同批重放新增 0。当前读取 v2 的已发布分区。见[操作说明](docs/OPERATIONS.md)。
-- `.\scripts\run.ps1 snapshots` 仅从训练分区生成 70,568 个快照，正例 2,009。使用 `fleet.snapshots.load_snapshots(TARGET)` 加载 `artifacts/training/profile.json` 指向的版本，忽略预检时的非版本化文件。`.\scripts\run.ps1 test` 通过 692 项。[阶段 2B 快照复核](docs/reviews/2026-12-29-snapshots.md)。
+- `.\scripts\run.ps1 snapshots` 仅从训练分区生成 70,568 个快照，正例 2,009。使用 `fleet.snapshots.load_snapshots(TARGET)` 加载 `artifacts/training/profile.json` 指向的版本，忽略预检时的非版本化文件。`.\scripts\run.ps1 test` 通过 745 项。[阶段 2B 快照复核](docs/reviews/2026-12-29-snapshots.md)。
 - `.\scripts\run.ps1 cv` 生成 7 种方法、21 个模型折的训练内结果。按冻结规则选择 M-15，平均 Recall@5% 21.35%，训练内 B2 为 15.81%。见[训练报告](reports/training_cv.md)和[交叉审查](docs/reviews/2026-12-29-cv.md)。可从 `artifacts/cv/44692232be09a22cdfded20a95dc6d33fecde6d14dfe7dcbd6d101059137a376/summary.json` 读取本机结果。首轮 1f512138 开头的目录仅供审计。
 - `.\scripts\run.ps1 freeze` 生成 545,032 字节的本地模型包。六种方法共 423,408 个训练快照分数均与原始评分器完全相同。加载时按 [封存记录](reports/model_freeze.json) 中的 `source_sha256` 和 `bundle_sha256` 定位 `artifacts/models/<source_sha256>/<bundle_sha256>.json`，始终传独立保存的摘要。先前 `456261c8` 开头的目录仅供审计。参见[复核](docs/reviews/2026-12-29-freeze.md)。
 - `.\scripts\run.ps1 queue` 用已封存 M-15 对 200 辆合成车打分，选出 10 辆，重放新增 0。`fleet.queue.current(OUTPUT)` 复核指针、版本和证据后返回完整排名和来源行。当前版本 `96030153`，早期 `31113b9f` 仅供审计。见[复核](docs/reviews/2026-12-29-queue.md)。
@@ -24,14 +24,15 @@
 - `.\scripts\run.ps1 bench-check` 已核对 Scania v3 两份读数的名称、大小、107 列表头、行数和 SHA-256。两份共 1,434,803,037 字节、1,318,679 行。物理内存和可提交余量不足，返回 `blocked`、退出 1，正式运行 0 轮。`bench-dev` 的互斥、资源检查、慢轮保留和发布审计在独立合成夹具上验证。见[运行条件](docs/OPERATIONS.md#开发集清洗压测)与[交叉审查](docs/reviews/2027-01-01-devbench.md)。
 - `.\scripts\run.ps1 latency` 固定 1,000 辆合成车和 M-15。每车 5 条建库、1 条预热后连续更新 30 批。每批发布 50 个复核名额，P95 为 2.5556593 秒，最慢 2.7072809 秒，峰值工作集 389.14 MiB。已保留完整组 `artifacts/latency/replay-e297666e12be4546aa6cc79129591cc8/`。复查请用[逐批记录](reports/latency.json)和[复算命令](docs/OPERATIONS.md#只用公开记录复算)，不重新挑选样本。见[交叉审查](docs/reviews/2027-01-01-latency.md)。
 - `.\scripts\run.ps1 seal-demo` 已在合成夹具完成一次全分区评分。5,046 辆车、六方法、30,276 个分数，名额 252。合成基线 B2 不用于正式对照。主环境 `artifacts/seal-demo/v1/` 已保留，禁止为重复演示删除目录。复核只用 `& $python -B -m fleet.seal_demo --replay 09b6c7e68f5209e03f3a646ed8d5d4cac21aac871154ce2dde31f6731c22c36b`。见[演练汇总](reports/seal_demo.json)、[交叉审查](docs/reviews/2027-01-01-score-seal.md)和[操作说明](docs/OPERATIONS.md#合成评分封存与复算)。
+- `.\scripts\run.ps1 align-demo` 对同一组 5,046 辆合成车、20,181 条读数分别用种子 42 和 43 改变行序。两组完整记录和特征摘要相同，来源证据不同。每组 18,020 个历史行引用和 5,046 个规格行均经独立复核。工作目录 `artifacts/alignment/alignment-fd5aa96368ac4bac9a8d1f932a668ca7/`。见[汇总](reports/alignment.json)、[复核](docs/reviews/2027-01-01-alignment.md)和[运行说明](docs/OPERATIONS.md#无标签输入对齐演练)。未调用模型或读取标签。
 - [GitHub](https://github.com/zzwaixm-alt/fleet-triage) 已发布源码。只有 CI 工作流受 GitHub OAuth 权限阻塞，见 [BLOCKERS](BLOCKERS.md)。每次远程操作先检查 `gh auth status` 与账号。源代码公开提交和完整本地提交的哈希可不同。保留本地历史和工作流，用户已在网页确认过授权，CLI 换取凭据时两次 EOF。当前无 workflow 权限，继续只发布源码，不后台触发设备码或操作浏览器。
 
-[今日日报](reports/daily/2027-01-01.md)已记录凌晨、上午和下午进度。北京时间 16:15 由日报任务按当日进展汇总。
+已按北京时间 16:15 的进度汇总[今日日报](reports/daily/2027-01-01.md)，并附晚间对齐复核。16:15 汇总时两个环境各通过 692 项测试，晚间新增 53 项对齐测试。合成回放和评分封存已复核，Qwen 实机推理及完整开发集清洗仍受内存限制。
 
 ## 下一步
 
 1. 轻负载时先单独运行 `.\scripts\run.ps1 qwen-check`。若 `ready`，才尝试独立开发题 `qwen-smoke`，通过后再用 `agent` 核对原始输出、计数和耗时。仅用 1 至 999999 的开发车号。低内存时不重复加载、重下模型或调整系统。
 2. 独立运行 `.\scripts\run.ps1 bench-check`。若 `ready`，按[操作说明](docs/OPERATIONS.md#开发集清洗压测)运行 `bench-dev`，只允许两份固定读数，禁止与推理或整套测试并行。六轮结束后用 `published()` 核验，交由独立验证者复算，保留所有轮次及目标未达情况。若已存在有效的一组正式测量，优先审计并记录，避免重复执行。
-3. 若仍受内存限制，下一小步先做验证分区的无标签输入核对演练。使用乱序合成规格与读数，复核独立名册、车号到特征行的映射、精确末次时点、重复车号、末条异常和来源摘要。优先复用 `fleet.queue.prepare` 的既有契约，避免改动训练封存涉及的源码。不得调用真实验证评分、读取验证标签、测试数据或助手题库。本次 `seal-demo` 直接合成特征，尚未覆盖从分区文件到评分行的这一环节。
+3. 若大型任务仍受内存限制，下一步按冻结协议对真实开发集的验证输入做无标签预检。先用小样测试输入白名单、原始摘要校验、合法车辆清单、已发布分区身份及失败留痕。只允许本地已固定摘要的 `validation_specifications.csv` 与 `validation_operational_readouts.csv`，预期 5,046 辆、196,227 行。优先流式核对键与精确末次时点。根据可用内存决定是否进一步提取特征。避免改动训练封存涉及的源码。不得使用验证标签导出名册，不得调用真实评分、加载验证标签、最终测试数据或助手题库。
 4. 验证只允许冻结后一次选基线。先固定独立名册、来源、运行版本和模型，确保分数持久化成功后再按车联结标签。最终测试文件禁止提前获取，最后一轮统一评价。Agent 封存材料只在最终统一评测时用于两方案各一次，平时只核对摘要。完整开发集清洗性能、官方留出效果与助手性能未验证。
 5. 主代理实现，子代理只做审查或独立验证。先写失败用例再修复。每个里程碑更新四份状态、审查、日报，验证后提交。保持每 6 小时续跑和北京时间 16:15 日报。

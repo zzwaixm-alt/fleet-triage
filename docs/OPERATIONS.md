@@ -148,3 +148,34 @@ $pin = Read-Host '输入本次演练首次输出的 Scores SHA-256'
 | 已有成功汇总 | 逐字段复算后核对规范化字节，结果不同则报错，原文件保留 |
 
 每个副本用固定目录和 Windows 文件锁避免误重跑。联结阶段持有只读共享句柄。该机制针对单机流程故障，无法阻止有权限的人删除整套记录或替换可信摘要。演练没有提供真实验证或最终测试入口。真实分区还需核对输入来源、官方名册、特征与车辆的对应关系及外部留存的原摘要。
+
+## 无标签输入对齐演练
+
+在项目根目录使用 PowerShell 7 运行 `.\scripts\run.ps1 align-demo`。该命令只生成合成文件，没有模型、标签、下载或真实分区参数。每次运行创建 `artifacts/alignment/alignment-*/`，首行打印相对路径。它不占用 `seal-demo` 的一次评分机会。
+
+1. 独立名册固定为车号 820001 至 825046。每车有 8 项合成规格和 1 至 7 条读数，每条含 105 个传感器值。用种子 42 和 43 分别打乱相同记录的行序，模拟两次不同的到达过程。每个目录有单独的 `readouts.csv`、`specs.csv`、两张 Parquet 表、`batch.json` 与 `evidence.json`。
+2. 两份输入的字节摘要在交给清洗程序前计算。按 CSV 解析每条完整记录，分别求摘要、排序并保留重复次数，连同表头计算 `records_sha256`。这一步覆盖最近五条窗口之前的历史。两次运行的文件字节和行号应改变，完整记录集合必须相同。
+3. 逐行比较原 CSV 与清洗结果，包括车号、十进制时点、传感器值、来源行和顺序标志。乱序依据已见最高时点判断，落后严格超过 12 个相对单位才记为迟到。本次专门检查预期全接纳的分区，重复键、隔离行或不完整名册都会导致失败。日常接入的重传和冲突处理规则保持不变。
+4. 调用 `fleet.queue.prepare` 生成特征。独立读取规格文件和原始读数，按车保留最近五个时点，再核对截止时点、规格、历史总数、相邻间隔、末值、差分、变化率、窗口均值及末次缺失标志。相邻间隔先用十进制相减再转浮点。窗口内逐列跳过空值，不能引入第六条。仅一条历史时，间隔、差分和变化率为空。来源行从 2 起，含表头，按 CSV 记录计数。
+5. 两组证据文件保留至汇总发布完成，全程核对原始摘要、清洗返回与清单。按车号顺序给完整特征和空值掩码计算 `features_sha256`，来源行号单独记在 `evidence_sha256`。两组完整记录、特征必须一致，来源文件与证据必须变化。中断或异常时保留现场，缺少 `summary.json` 就没有成功结果。
+
+### 快速核对公开汇总
+
+以下命令检查[已提交的两组摘要](../reports/alignment.json)。逐车复核需要运行上述演练。
+
+```powershell
+$r = Get-Content -Encoding utf8 -Raw reports\alignment.json | ConvertFrom-Json
+$a, $b = $r.orders
+if ($r.orders.Count -ne 2 -or $r.scope -ne 'synthetic-alignment') { throw 'Unexpected report' }
+foreach ($file in 'readouts.csv', 'specs.csv') {
+    if ($a.inputs.$file -eq $b.inputs.$file -or $a.records_sha256.$file -ne $b.records_sha256.$file) {
+        throw 'Files unchanged or records differ'
+    }
+}
+if ($a.features_sha256 -ne $b.features_sha256 -or $a.evidence_sha256 -eq $b.evidence_sha256) {
+    throw 'Check features and provenance'
+}
+$r.orders | Select-Object seed, rows, singletons, history_references, out_of_order, late
+```
+
+演练与 `seal-demo` 使用不同的合成车群。这里检查输入到特征的环节，尚未把结果交给评分封存入口，也没有对真实车辆作效果判断。

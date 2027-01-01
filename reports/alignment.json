@@ -1,0 +1,46 @@
+{
+  "scope": "synthetic-alignment",
+  "vehicles": 5046,
+  "rows": 20181,
+  "singletons": 721,
+  "history_references": 18020,
+  "roster_sha256": "82b28f9038b4bdc4445fc3cd1a04a4a153e8622735961ca28b6896bcc3c852f9",
+  "orders": [
+    {
+      "seed": 42,
+      "inputs": {
+        "readouts.csv": "f6b8725787b9bf91b9aa6e3219649c1657a969be7e191ee24ecddb0952ce1921",
+        "specs.csv": "9860e97a51847d60a9fd977346d3dfacffb8af3349c097cd50669f4ef17f12e8"
+      },
+      "records_sha256": {
+        "readouts.csv": "3c533ae55ef5a89aab64bcc260b41a10592f6804debaf144ac1046cacf10141a",
+        "specs.csv": "28f345974a37c322d043c5632991db359c486353e4350ed84833451cf3b8e0b5"
+      },
+      "features_sha256": "2ce12767e1c324ad7be1992654dc93812eea016fe44d1312507bfd6b07fc7227",
+      "evidence_sha256": "d626a3165ba890294bcc0e21d5718ad17a6c68adfb7d78fda05408cc63a66092",
+      "out_of_order": 10235,
+      "late": 7028,
+      "rows": 20181,
+      "singletons": 721,
+      "history_references": 18020
+    },
+    {
+      "seed": 43,
+      "inputs": {
+        "readouts.csv": "c76b8fef6bcaf1717d292fec2c22aea3858af16b2557698fc52625994a1878c6",
+        "specs.csv": "6971bbd37d747ed50e74139735587f063a34da7f28ac1e6d769b66bd5275364a"
+      },
+      "records_sha256": {
+        "readouts.csv": "3c533ae55ef5a89aab64bcc260b41a10592f6804debaf144ac1046cacf10141a",
+        "specs.csv": "28f345974a37c322d043c5632991db359c486353e4350ed84833451cf3b8e0b5"
+      },
+      "features_sha256": "2ce12767e1c324ad7be1992654dc93812eea016fe44d1312507bfd6b07fc7227",
+      "evidence_sha256": "c12518afb9e3fbf7790bc418a923c79de21b9d28fdb9aa304e94c058914a44d6",
+      "out_of_order": 10377,
+      "late": 7122,
+      "rows": 20181,
+      "singletons": 721,
+      "history_references": 18020
+    }
+  ]
+}

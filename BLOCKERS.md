@@ -94,3 +94,9 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 14:55 单独执行 `.\scripts\run.ps1 qwen-check`，已核验模型 2,497,280,256 字节与运行文件 11 份，可用物理内存 1,032,298,496 字节，可提交余量 863,338,496 字节。`low_memory`、`started=false`、退出 1。`.\scripts\run.ps1 bench-check` 返回 `blocked`、退出 1，物理可用 1,103,921,152 字节，可提交余量 876,896,256 字节，正式运行 0 轮。本机记录在 `artifacts/bench-development/development-8iv4hg73/`。这两项仍受本机内存限制，未调整系统、重下模型或增加付费服务。
 
 `seal-demo` 只需要已锁定的 Python 依赖，未访问真实验证标签、最终测试集或助手题库。演练记录可按[原始摘要](docs/reviews/2027-01-01-score-seal.md)复算。`gh auth status --hostname github.com` 登录有效，仍只有 `gist`、`read:org`、`repo`。云端工作流未验证，继续保留在本地。无新增用户决策项。
+
+## 2027-01-01 晚 · 无标签输入对齐不依赖模型加载
+
+20:54 单独执行 `.\scripts\run.ps1 qwen-check`，核验 2,497,280,256 字节模型与 11 份运行文件。可用物理内存 741,945,344 字节，可提交余量 1,004,085,248 字节。返回 `low_memory`、`started=false`、退出 1。单独执行 `.\scripts\run.ps1 bench-check`，物理可用 785,149,952 字节，可提交余量 1,003,085,824 字节，返回 `blocked`、完成 0 轮、退出 1。记录在 `artifacts/bench-development/development-bgncnrck/`。真实 Qwen 生成和六轮开发集性能仍未验证。
+
+本次只用合成读数和规格做特征对应检查，不加载模型或验证标签。无新增授权、依赖或付费决策。`gh auth status --hostname github.com` 仍显示 `gist`、`read:org`、`repo`，源码可发布，GitHub Actions 工作流仍保留在本地。
