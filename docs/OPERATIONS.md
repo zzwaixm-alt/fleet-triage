@@ -73,3 +73,43 @@ $folder = 'artifacts\bench-development\development-替换为本次目录后缀'
 ```
 
 吞吐与内存达标标记分别按后五轮中位数 ≥5,000 行/秒、六轮最大峰值 ≤6 GiB 判断。另报首轮及后五轮最慢值。正式测量前只能报告预检状态和合成测试数据。
+
+## 合成增量的队列发布延迟
+
+在 PowerShell 7 进入项目根目录。按 [README](../README.md) 完成本地模型封存后，单独执行以下命令。无需车联网服务、Qwen 或车辆标签。已有正式回放时，优先使用下文的复算命令。
+
+```powershell
+.\scripts\run.ps1 latency
+```
+
+每次在 `artifacts/latency/replay-*/` 下新建一组，控制台打印相对路径。使用同一进程、固定模型和一组车辆。脚本以项目内文件锁阻止同类任务重叠。请将训练、起模型、单元测试和其他压测放在不同时间。每批前检查可用物理内存、可提交余量均至少 512 MiB，磁盘至少 2 GiB。这是合成小批的启动保护估计，与两份大型 CSV 的内存要求分开。
+
+1. **输入**使用种子 42 和同一组 1,000 辆合成车。每车有 8 项模拟规格和每个时点 105 个传感器值。为每个传感器生成固定增长率，读数叠加小幅随机扰动，每个值有 1% 概率缺失。静态规格类别不在训练集内。车辆顺序逐批打乱，每车的相对时点严格递增。这组负载不测试补传或乱序。
+2. **准备**按 [模型清单](../reports/model_freeze.json) 校验模型来源并在进程内只加载一次。`model_load_ns` 只计 `frozen.load` 的读取、解析及校验，不含解释器启动。编号 −1 的 5,000 条读数建立初始队列，编号 0 的 1,000 条读数用于一次预热，两者都进入历史并单列耗时。
+3. **测量**从第 1 至第 30 批，每批恰好 1,000 个不同车号。以生成完毕的原始 CSV 字节交给接收函数为起点，使用单调高精度时钟。计入解析、前版核对、历史拼接、全量清洗与 Parquet 写入、截点核验、特征构造、M-15 推理、全队排序、证据和版本文件写入，直到原子替换 `current.json` 返回。接收的是增量，每批计算覆盖整个已到达的前缀。此前的 `revise` 用于补传修订，不能串成这组向前推进的批次。
+4. **核验**在停止计时后检查刚发布的指针和发布前保留的摘要，独立累积原始 CSV 前缀摘要与每车来源行，核对 5% 名额、排名、历史条数、截止时点和最近五条引用。最后检查全部旧版本、文件、收据和源码摘要。输入生成、提交后读回、离线复核不计入单批时延，外部网络不在边界内。`orchestration_ns` 另计寻找模型到最终核验的总耗时。Windows 作业对象核对单进程，`peak_rss_bytes` 为整个回放进程自启动至采集时的峰值工作集，含建库、预热与核验。
+5. **结果**以 `summary.json` 为整组完成记录，`measure-*.json` 记录各次原始测量。缺批、重放、断链、审核失败均不能产生成功统计。批次执行中发生可捕获的错误时检查 `failure.json`，资源不足另查 `shortage.json`。断电等情况可能只有部分文件。保留失败目录，不补轮、不跨组拼接或剔除慢样本。可用 `fleet.queue.current(root)` 核对最后发布的快照，切勿把缺少完整汇总的快照当成测量结果。
+
+### 只用公开记录复算
+
+以下命令仅读取 [reports/latency.json](../reports/latency.json)。第 0 批是预热，取第 1 至 30 批耗时升序的第 29 项作为 P95。先用纳秒判断达标，再换算为秒。
+
+```powershell
+$r = Get-Content -Raw -Encoding utf8 reports\latency.json | ConvertFrom-Json
+if (($r.samples.index -join ',') -ne ((-1..30) -join ',')) { throw 'Incomplete sequence' }
+$ns = @($r.samples[2..31].wall_ns | Sort-Object)
+[pscustomobject]@{
+    MedianSeconds = ($ns[14] + $ns[15]) / 2e9
+    P95Seconds = $ns[28] / 1e9
+    MaxSeconds = $ns[29] / 1e9
+    TargetMet = $ns[28] -le 10000000000
+    PeakMiB = $r.peak_rss_bytes / 1MB
+}
+```
+
+已配置项目 Python 环境时，还可运行下列命令检查 32 份记录的车辆数、名额、输入唯一性、父版本和历史行数。
+
+```powershell
+. .\scripts\env.ps1
+& $python -B -c "import json,pathlib; from fleet.latency import summarize; r=json.loads(pathlib.Path('reports/latency.json').read_bytes()); s=summarize(r['samples']); assert s==r['stats']; print(s)"
+```

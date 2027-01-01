@@ -122,3 +122,10 @@
 - 新增 `bench-check` 和 `bench-dev`。预审发现 180 秒超时会截断满足吞吐目标的轮次。复审后补充 6 个用例，先复现并发运行、状态写盘、汇总读回和审计定位 4 个缺口，再修复。`& $python -B -m pytest tests/test_dev_bench.py -q --tb=line` 返回 34 项通过，21.60 秒。
 - `.\scripts\run.ps1 test` 与独立离线副本各 608 项通过，用时 161.66、151.57 秒。独立副本缺少 CSV 时 `bench-check` 退出 1，0 轮，无汇总。`& $python -B -m evaluation --public` 核对 5 份公开文件，未加载封存材料。
 - `.\scripts\run.ps1 bench-check` 两次核对 2 个文件，1,318,679 行，1,434,803,037 字节。首次 `development-m_n1u7zw` 和最终 `development-c4220je6` 的 `inputs.json` 完全一致，均缺少可用物理内存和可提交余量，退出 1，未启动正式清洗。详见[复核](docs/reviews/2027-01-01-devbench.md)和[今日日报](reports/daily/2027-01-01.md)。未触及验证标签、测试集和正式题。
+
+## 2027-01-01 上午 · 连续 30 批的合成增量验证
+
+- 北京时间 08:51 从本地 `bec3b31`、公开 `8bd8e64` 恢复。`.\scripts\run.ps1 qwen-check` 返回 `low_memory`，`.\scripts\run.ps1 bench-check` 返回 `blocked`，两项均退出 1。未启动推理或大型清洗。
+- 使用独立测试夹具跑通连续历史。首轮专项 29 项通过。新增回归复现改写分数和发布指针仍会被首次读回接受的问题，改为核对内存中的原始发布摘要。`& $python -B -m pytest tests/test_latency.py -q --tb=line` 返回 33 项通过，17.53 秒。只读复核通过。
+- 08:56 独立运行一次 `.\scripts\run.ps1 latency`。1,000 辆合成车，累计 36,000 行。初始建库 0.849 秒、预热 0.855 秒，30 批中位数 1.903 秒、P95 为 2.556 秒、最大值 2.707 秒。峰值工作集 389.14 MiB。独立验证者核对 32 个发布版本、32,000 条排名、160,000 个来源行引用，差异 0。每批重建完整历史，后 10 批耗时中位数高于前 10 批。
+- `.\scripts\run.ps1 test` 两环境分别 641 项通过，171.01 秒和 165.85 秒。`& $python -B -m evaluation --public` 核验 5 份公开文件，未接触真实验证标签、最终测试集或助手题库。见[复核](docs/reviews/2027-01-01-latency.md)、[逐批数据](reports/latency.json)和[日报](reports/daily/2027-01-01.md)。

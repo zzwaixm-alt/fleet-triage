@@ -82,3 +82,9 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 - 后续在空闲窗口分别预检，不调整系统设置、不强制关闭其他程序、不购买算力。当前无新增用户决策项。`gh auth status --hostname github.com` 登录有效，范围为 `gist`、`read:org`、`repo`，本地保留工作流，GitHub Actions 仍未验证。
 
 测试结束后 03:01 复查，`bench-check` 物理可用 1,182,371,840 字节，可提交余量 1,674,043,392 字节。输入核验结果与首次相同，仍为 `blocked`。本机记录见 `artifacts/bench-development/development-c4220je6/`。
+
+## 2027-01-01 上午 · 合成增量计时通过
+
+北京时间 08:51 在无其他项目测试运行时分别预检。`.\scripts\run.ps1 qwen-check` 已核验 2,497,280,256 字节模型和 11 个运行文件，可用物理内存 1,027,985,408 字节，可提交余量 1,270,439,936 字节。`low_memory`、退出 1，未启动推理。`.\scripts\run.ps1 bench-check` 的两份输入核对通过，可用物理内存 1,130,012,672 字节，可提交余量 1,316,544,512 字节，`blocked`、退出 1，完成 0 轮。本机记录在 `artifacts/bench-development/development-2mka3wk1/`。真实 Qwen 和完整开发集清洗性能仍未验证。
+
+合成增量队列的独立测量已完成，峰值工作集 389.14 MiB，未修改系统设置。当前 `gh auth status --hostname github.com` 显示登录有效，仍只有 `gist`、`read:org` 和 `repo`。GitHub Actions 工作流继续保留在本地，云端未验证。没有新增授权或付费决策。
