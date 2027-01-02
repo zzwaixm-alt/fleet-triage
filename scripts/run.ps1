@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('test','demo','bench-demo','bench-check','bench-dev','latency','align-demo','validation-check','seal-demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask','ask-trace','agent','qwen-check','qwen-smoke')]
+    [ValidateSet('test','demo','bench-demo','bench-check','bench-dev','latency','align-demo','validation-check','validation-sensors','seal-demo','fetch','small','audit','ingest','watch','snapshots','cv','freeze','queue','revise','workbench','check-ui','agent-check','tools','ask','ask-trace','agent','qwen-check','qwen-smoke')]
     [string]$Action = 'test',
     [string]$BasePython = 'python.exe',
     [string]$Wheelhouse,
@@ -39,6 +39,7 @@ switch ($Action) {
     'latency' { & $python -B -m fleet.latency }
     'align-demo' { & $python -B -m fleet.alignment }
     'validation-check' { & $python -B -m fleet.validation_check }
+    'validation-sensors' { & $python -B -m fleet.validation_sensors }
     'seal-demo' { & $python -B -m fleet.seal_demo }
     'fetch' { & $python -B -m fleet.download }
     'small' { & $python -B -m fleet.download --small }

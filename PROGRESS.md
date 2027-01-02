@@ -158,3 +158,10 @@
 - 主环境全量回归和离线副本专项重叠时，主环境 788 通过、9 失败，副本 37 通过、15 报错。分别定位到已有清洗压测测试与合成输入准备的 DuckDB 分配失败。保留断言和锁定依赖，改为错峰运行。
 - 串行复跑 `.\scripts\run.ps1 test`，主环境 797 项通过，174.44 秒。独立离线副本 797 项通过，175.61 秒。副本缺少输入时 `validation-check` 退出 1，仅保留失败记录。三份代码摘要在测试前后与主目录一致。
 - 见[汇总](reports/validation_check.json)、[复核](docs/reviews/2027-01-02-validation-check.md)和[今日记录](reports/daily/2027-01-02.md)。未加载验证标签、最终测试集或封存助手题库。下一步检查真实传感器值和最近窗口的来源。
+
+## 2027-01-02 上午 · 逐值核对验证传感器与最近窗口
+
+- 北京时间 08:56 从本地 `9d8faee`、公开 `da50934` 恢复。`.\scripts\run.ps1 qwen-check` 返回 `low_memory`、`started=false`，`.\scripts\run.ps1 bench-check` 返回 `blocked`，均退出 1。未启动真实生成或六轮清洗。
+- 先写专项测试，首次收集缺少实现。小样准备经历内存分配失败，换用显式列类型和有限缓冲，余量恢复后 19 项通过。补充跨车交换与正负零测试，再用 `-k lookups_share` 复现每次查询缺少共用事务。改为单次只读事务后，`& $python -B -m unittest discover -s tests -p test_validation_sensors.py` 主环境 22 项通过，2.785 秒。全新离线副本 22 项通过，2.743 秒。可提交余量不足，本版全量回归未验证。
+- `.\scripts\run.ps1 validation-sensors` 两次运行分别为 332.71 与 60.82 秒，输出字节相同。v2 的 196,227 行、105 列全部一致，共 60,339 处缺失。5,046 辆车最近窗口共 25,104 个源行号，含 8,128 处缺失。独立复算 4 项规模计数、7 项传感器统计及窗口指纹一致。`& $python -B -m evaluation --public` 核对 5 份公开文件，未执行评估。
+- 见[结果](reports/validation_sensors.json)、[复核](docs/reviews/2027-01-02-validation-sensors.md)及[今天的进展](reports/daily/2027-01-02.md)。下一步继续无标签特征核验，补跑全套测试。

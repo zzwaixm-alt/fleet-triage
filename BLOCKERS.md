@@ -106,3 +106,9 @@ $env:GH_NO_UPDATE_NOTIFIER = $env:GH_NO_EXTENSION_UPDATE_NOTIFIER = '1'
 北京时间 02:56，`.\scripts\run.ps1 qwen-check` 核验模型 2,497,280,256 字节和 11 份运行文件。可用物理内存 591,732,736 字节，可提交余量 505,315,328 字节，返回 `low_memory`、`started=false`、退出 1。独立执行 `.\scripts\run.ps1 bench-check`，可用物理内存 627,290,112 字节，可提交余量 498,929,664 字节，均低于 3,536,870,912 字节，返回 `blocked`、完成 0 轮、退出 1。见本地 `artifacts/bench-development/development-93pf2xoq/resources-0.json`。未启动正式压测或真实模型推理，未更改系统设置。
 
 `gh auth status --hostname github.com` 显示账号已登录，范围为 `gist`、`read:org`、`repo`。缺少 `workflow`，GitHub Actions 尚未发布或运行。此前用户已完成网页确认，暂不重复申请设备码。预检无新增授权、依赖或付费决策。
+
+## 2027-01-02 上午 · 可提交内存仍限制重任务
+
+北京时间 08:56，单独执行 `.\scripts\run.ps1 qwen-check`，2,497,280,256 字节模型与 11 份运行文件核验成功。物理可用 474,906,624 字节，可提交余量 60,043,264 字节，返回 `low_memory`、`started=false`、退出 1。单独执行 `.\scripts\run.ps1 bench-check`，物理可用 518,561,792 字节，可提交余量 28,282,880 字节，均低于 3,536,870,912 字节。返回 `blocked`、完成 0 轮、退出 1。见 `artifacts/bench-development/development-y4cg2jzr/resources-0.json`。
+
+分列核查传感器已经跑通。未启动真实模型推理或六轮正式清洗。未改系统或下载依赖。`gh auth status --hostname github.com` 仍仅有 `gist`、`read:org`、`repo`，代码可以发布，GitHub Actions 工作流仍保留在本地。无新增授权或付费决策。

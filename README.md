@@ -155,7 +155,13 @@ Get-Content -Raw .\artifacts\training\profile.json
 
 ## 真实验证分区有没有漏车或对错时点
 
-完成本地接入后运行 `.\scripts\run.ps1 validation-check`。从 Scania v3 验证规格表独立建立名册，逐行核对原始读数和已发布分区。**5,046 辆车、196,227 条读数的业务键、源行号、乱序和迟到标记全部一致**。其中 4 辆车只有一条读数，构建特征时必须保留这些车，无法计算相邻间隔或变化率。程序只检查文件摘要、表结构、业务键和时间标记，未逐值核对传感器，也未读取标签或评分。见[汇总](reports/validation_check.json)、[复现步骤](docs/OPERATIONS.md#真实验证分区的无标签预检)和[独立复算](docs/reviews/2027-01-02-validation-check.md)。
+完成本地接入后运行 `.\scripts\run.ps1 validation-check`。从 Scania v3 验证规格表独立建立名册，逐行核对原始读数和已发布分区。**5,046 辆车、196,227 条读数的业务键、源行号、乱序和迟到标记全部一致**。其中 4 辆车只有一条读数，构建特征时必须保留这些车，无法计算相邻间隔或变化率。这一步先核对文件摘要、表结构、业务键和时间标记。见[汇总](reports/validation_check.json)、[复现步骤](docs/OPERATIONS.md#真实验证分区的无标签预检)和[独立复算](docs/reviews/2027-01-02-validation-check.md)。
+
+### 清洗后，传感器值和缺失位置是否保留
+
+运行 `.\scripts\run.ps1 validation-sensors`，用原始 CSV 逐项核对验证分区的 105 列。**20,603,835 个单元全部匹配**，其中 60,339 个缺失，约占 0.293%。程序分别从原始读数和 Parquet 选取每车最近至多五条记录，共 25,104 个来源行号，全部一致。每次只从 Parquet 读取 7 个传感器列，按源行号与本地临时索引比对。
+
+这两步均不读取标签。结果说明清洗后数值、缺失位置及窗口来源与原件相符。真实特征计算与模型效果仍需单独核验。见[传感器汇总](reports/validation_sensors.json)、[复现说明](docs/OPERATIONS.md#验证传感器和最近五条来源)与[交叉审查](docs/reviews/2027-01-02-validation-sensors.md)。
 
 ## 如何防止先看标签再调整分数
 
